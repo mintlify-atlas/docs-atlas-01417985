@@ -1,0 +1,332 @@
+---
+title: 'useVoiceRecorder'
+description: 'Custom React hook for voice recording and transcription'
+---
+
+## Overview
+
+`useVoiceRecorder` is a custom React hook that provides voice recording functionality using the browser's MediaRecorder API and integrates with Tauri's transcription backend. The hook manages recording state, handles microphone permissions, and processes audio for transcription.
+
+**Location:** `src/lib/tts.ts`
+
+## Type Signature
+
+```typescript
+interface UseVoiceRecorderResult {
+  isRecording: boolean;
+  error: string | null;
+  startRecording: () => Promise<void>;
+  stopAndTranscribe: () => Promise<string | null>;
+}
+
+function useVoiceRecorder(): UseVoiceRecorderResult
+```
+
+## Return Values
+
+<ResponseField name="isRecording" type="boolean">
+  Indicates whether recording is currently active. Updates to `true` when recording starts and `false` when it stops.
+</ResponseField>
+
+<ResponseField name="error" type="string | null">
+  Contains any error message that occurred during recording or transcription. Returns `null` when no error is present.
+</ResponseField>
+
+<ResponseField name="startRecording" type="() => Promise<void>">
+  Async function that initiates voice recording. Requests microphone permission, creates a MediaRecorder instance with `audio/webm` format, and begins capturing audio data.
+</ResponseField>
+
+<ResponseField name="stopAndTranscribe" type="() => Promise<string | null>">
+  Async function that stops the current recording, converts audio to PCM format at 16kHz sample rate, sends it to the Tauri backend for transcription, and returns the transcribed text or `null` if transcription fails.
+</ResponseField>
+
+## Usage
+
+### Basic Example
+
+```typescript
+import { useVoiceRecorder } from "@/lib/tts";
+
+function VoiceComponent() {
+  const { startRecording, stopAndTranscribe, isRecording, error } = 
+    useVoiceRecorder();
+
+  const handleRecordClick = async () => {
+    if (!isRecording) {
+      await startRecording();
+    }
+  };
+
+  const handleStopClick = async () => {
+    const transcription = await stopAndTranscribe();
+    if (transcription) {
+      console.log("Transcribed text:", transcription);
+    }
+  };
+
+  return (
+    <div>
+      <button onClick={handleRecordClick} disabled={isRecording}>
+        Start Recording
+      </button>
+      <button onClick={handleStopClick} disabled={!isRecording}>
+        Stop and Transcribe
+      </button>
+      {error && <p>Error: {error}</p>}
+    </div>
+  );
+}
+```
+
+### Real-World Example from Dashi
+
+This example shows how `useVoiceRecorder` is used in the Dashi main component with keyboard shortcuts:
+
+```typescript
+import { useVoiceRecorder } from "@/lib/tts";
+import { generate_response } from "@/lib/letta";
+
+export default function DashiMain() {
+  const { startRecording, stopAndTranscribe, isRecording, error } =
+    useVoiceRecorder();
+  
+  const [transcription, setTranscription] = useState<string | null>(null);
+  const [voiceResponse, setVoiceResponse] = useState<string>("");
+  const [chatMessages, setChatMessages] = useState<
+    Array<{ text: string; isUser: boolean }>
+  >([]);
+
+  useEffect(() => {
+    const handleKeyDown = async (event: KeyboardEvent) => {
+      // Command + Option + V to start recording
+      const isVKey = event.key === "v" || event.key === "V";
+      if ((event.metaKey || event.ctrlKey) && event.altKey && isVKey) {
+        if (!isRecording) {
+          try {
+            await startRecording();
+          } catch (err) {
+            alert("Failed to start recording: " + err);
+          }
+        }
+      }
+    };
+
+    const handleKeyUp = async (event: KeyboardEvent) => {
+      // Release Command + Option + V to stop and transcribe
+      const isVKey = event.key === "v" || event.key === "V";
+      if ((event.metaKey || event.ctrlKey) && event.altKey && isVKey) {
+        if (isRecording) {
+          try {
+            const result = await stopAndTranscribe();
+            setTranscription(result);
+            
+            // Add transcription to chat and generate response
+            if (result) {
+              setChatMessages((prev) => [
+                ...prev,
+                { text: result, isUser: true },
+              ]);
+              
+              const dashiResponseStream = await generate_response(result);
+              setChatMessages((prev) => [...prev, { text: "", isUser: false }]);
+              
+              for await (const chunk of dashiResponseStream) {
+                if (chunk.content && chunk.content !== "undefined") {
+                  setVoiceResponse((prev) => prev + chunk.content);
+                  setChatMessages((prev) => {
+                    const updated = [...prev];
+                    if (updated.length > 0) {
+                      updated[updated.length - 1] = {
+                        ...updated[updated.length - 1],
+                        text: (updated[updated.length - 1].text || "") + chunk.content,
+                      };
+                    }
+                    return updated;
+                  });
+                }
+              }
+            }
+          } catch (err) {
+            alert("Failed to transcribe: " + err);
+          }
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown, true);
+    document.addEventListener("keyup", handleKeyUp, true);
+    
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown, true);
+      document.removeEventListener("keyup", handleKeyUp, true);
+    };
+  }, [isRecording]);
+
+  return (
+    <div>
+      {/* UI components */}
+    </div>
+  );
+}
+```
+
+## Methods
+
+### startRecording
+
+Initiates voice recording with the following steps:
+
+1. Checks if a recording is already in progress
+2. Requests microphone access via `navigator.mediaDevices.getUserMedia({ audio: true })`
+3. Creates a MediaRecorder instance with `mimeType: "audio/webm"`
+4. Sets up event listeners to collect audio chunks
+5. Starts recording and sets `isRecording` to `true`
+
+**Error Handling:**
+- If recording is already active: Sets error to `"Recording is already in progress."`
+- If microphone access is denied: Sets error to `"Microphone access denied. Please enable it in your browser settings."`
+
+### stopAndTranscribe
+
+Stops recording and transcribes the audio:
+
+1. Validates that an active recording exists
+2. Stops the MediaRecorder
+3. Creates an audio blob from collected chunks
+4. Processes audio using Web Audio API:
+   - Creates AudioContext with 16kHz sample rate
+   - Decodes audio data
+   - Extracts mono channel PCM data
+5. Invokes Tauri `transcribe` command with audio samples
+6. Returns transcribed text or `null` on failure
+
+**Audio Processing:**
+```typescript
+const audioContext = new AudioContext({ sampleRate: 16000 });
+const arrayBuffer = await audioBlob.arrayBuffer();
+const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+const pcmData = audioBuffer.getChannelData(0); // Use first channel (mono)
+const audioSamples = Array.from(pcmData);
+
+const transcription = await invoke<string>("transcribe", {
+  audio: audioSamples,
+});
+```
+
+## Error Handling
+
+The hook manages errors through the `error` state and handles these scenarios:
+
+<ResponseField name="Recording already in progress">
+  Occurs when `startRecording()` is called while recording is active.
+  
+  **Error Message:** `"Recording is already in progress."`
+</ResponseField>
+
+<ResponseField name="Microphone access denied">
+  Occurs when the user denies microphone permissions or permissions are not available.
+  
+  **Error Message:** `"Microphone access denied. Please enable it in your browser settings."`
+</ResponseField>
+
+<ResponseField name="No active recording to stop">
+  Occurs when `stopAndTranscribe()` is called without an active recording.
+  
+  **Error Message:** `"No active recording to stop."`
+</ResponseField>
+
+<ResponseField name="Transcription failure">
+  Occurs when the backend transcription service fails.
+  
+  **Error Message:** `"Failed to transcribe audio: [error details]"`
+</ResponseField>
+
+## Implementation Details
+
+### State Management
+
+The hook uses the following internal state:
+
+```typescript
+const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+const audioChunksRef = useRef<Blob[]>([]);
+const [isRecording, setIsRecording] = useState(false);
+const [error, setError] = useState<string | null>(null);
+```
+
+### Audio Format
+
+- **Recording Format:** `audio/webm`
+- **Processing Format:** PCM (Pulse Code Modulation)
+- **Sample Rate:** 16,000 Hz (16 kHz)
+- **Channels:** Mono (single channel)
+
+### Browser Compatibility
+
+The hook requires:
+- MediaRecorder API support
+- Web Audio API support
+- Navigator.mediaDevices.getUserMedia support
+
+Most modern browsers (Chrome, Firefox, Safari, Edge) support these APIs.
+
+## Complete Example with Error Display
+
+```typescript
+import { useState } from "react";
+import { useVoiceRecorder } from "@/lib/tts";
+
+function VoiceRecorder() {
+  const { startRecording, stopAndTranscribe, isRecording, error } = 
+    useVoiceRecorder();
+  const [result, setResult] = useState<string | null>(null);
+
+  const handleStart = async () => {
+    setResult(null);
+    await startRecording();
+  };
+
+  const handleStop = async () => {
+    const transcription = await stopAndTranscribe();
+    setResult(transcription);
+  };
+
+  return (
+    <div>
+      <div>
+        <button 
+          onClick={handleStart} 
+          disabled={isRecording}
+        >
+          {isRecording ? "Recording..." : "Start Recording"}
+        </button>
+        <button 
+          onClick={handleStop} 
+          disabled={!isRecording}
+        >
+          Stop and Transcribe
+        </button>
+      </div>
+
+      {error && (
+        <div style={{ color: "red", marginTop: "10px" }}>
+          Error: {error}
+        </div>
+      )}
+
+      {result && (
+        <div style={{ marginTop: "10px" }}>
+          <strong>Transcription:</strong>
+          <p>{result}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+```
+
+## See Also
+
+- [Tauri Invoke API](https://tauri.app/v1/api/js/core#invoke)
+- [MediaRecorder API](https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder)
+- [Web Audio API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API)

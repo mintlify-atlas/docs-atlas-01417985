@@ -1,0 +1,410 @@
+---
+title: 'Letta Setup'
+description: 'Install and configure the Letta AI server for conversational interactions'
+icon: 'brain'
+---
+
+## What is Letta?
+
+Letta (formerly MemGPT) is an open-source framework for building stateful AI agents with memory management. Dashi uses Letta to power its conversational AI capabilities, providing context-aware responses that remember previous interactions.
+
+<Note>
+  Letta runs as a local server on your machine, giving you full control over your AI agent's memory and behavior.
+</Note>
+
+## Prerequisites
+
+Before setting up Letta, ensure you have:
+
+- Python 3.10 or higher installed
+- pip (Python package manager)
+- An OpenAI API key (for the underlying LLM)
+- Basic familiarity with command-line interfaces
+
+## Installation
+
+### Step 1: Install Letta
+
+Install Letta using pip:
+
+<CodeGroup>
+
+```bash macOS/Linux
+pip install letta-ai
+
+# Or using pip3
+pip3 install letta-ai
+```
+
+```powershell Windows
+pip install letta-ai
+```
+
+</CodeGroup>
+
+<Note>
+  It's recommended to use a virtual environment to avoid conflicts with other Python packages.
+</Note>
+
+### Step 2: Configure Letta
+
+Set up your Letta configuration:
+
+```bash
+letta configure
+```
+
+Follow the prompts to:
+- Set your OpenAI API key
+- Choose your preferred LLM model
+- Configure memory settings
+
+### Step 3: Start the Letta Server
+
+Start the Letta server on the default port:
+
+```bash
+letta server --port 8283
+```
+
+<Warning>
+  Dashi expects the Letta server to run on `http://localhost:8283`. If you use a different port, you'll need to update the configuration in `src/lib/letta.ts:6`.
+</Warning>
+
+You should see output indicating the server is running:
+
+```
+Starting Letta server on http://localhost:8283
+Server ready!
+```
+
+## Creating an Agent
+
+### Step 4: Create a New Agent
+
+With the Letta server running, create a new agent for Dashi:
+
+```bash
+letta create agent --name "dashi-assistant"
+```
+
+This command will output an agent ID that looks like:
+
+```
+Created agent: agent-4d2e89d5-098b-469e-abe7-a671b4fed302
+```
+
+<Note>
+  Save this agent ID - you'll need it to configure Dashi.
+</Note>
+
+### Step 5: Configure the Agent
+
+You can customize your agent's behavior:
+
+```bash
+letta edit agent agent-4d2e89d5-098b-469e-abe7-a671b4fed302
+```
+
+Customization options include:
+- **System prompt**: Define the agent's personality and role
+- **Memory settings**: Configure how much context to retain
+- **Model selection**: Choose between different LLM models
+- **Temperature**: Adjust response creativity (0.0-1.0)
+
+### Recommended Agent Configuration
+
+For Dashi, we recommend:
+
+```yaml
+name: dashi-assistant
+model: gpt-4-turbo
+temperature: 0.7
+system_prompt: |
+  You are a helpful voice assistant integrated into Dashi.
+  You provide clear, concise responses to user queries.
+  You remember context from previous conversations.
+  You are friendly but professional.
+```
+
+## Configuring Dashi
+
+### Step 6: Update Agent ID in Dashi
+
+Open `src/lib/letta.ts` and update the `agent_id` with your newly created agent:
+
+```typescript src/lib/letta.ts
+import { LettaClient } from "@letta-ai/letta-client";
+
+// Replace with your agent ID
+const agent_id = "agent-4d2e89d5-098b-469e-abe7-a671b4fed302";
+
+export const letta_client = new LettaClient({
+  baseUrl: "http://localhost:8283",
+});
+
+export const generate_response = async (input: string) => {
+  const stream = await letta_client.agents.messages.createStream(agent_id, {
+    messages: [
+      {
+        role: "user",
+        content: input,
+      },
+    ],
+    streamTokens: true,
+  });
+  return stream;
+};
+```
+
+<Warning>
+  After updating the agent ID, you must rebuild the Dashi application for changes to take effect.
+</Warning>
+
+### Step 7: Rebuild Dashi
+
+```bash
+# Navigate to your Dashi project directory
+cd /path/to/dashi
+
+# Rebuild the application
+bun build
+
+# For development
+bun dev
+```
+
+## Running Letta as a Service
+
+### macOS (launchd)
+
+Create a launch agent for automatic startup:
+
+```xml ~/Library/LaunchAgents/com.letta.server.plist
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.letta.server</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/letta</string>
+        <string>server</string>
+        <string>--port</string>
+        <string>8283</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardErrorPath</key>
+    <string>/tmp/letta-server.err</string>
+    <key>StandardOutPath</key>
+    <string>/tmp/letta-server.out</string>
+</dict>
+</plist>
+```
+
+Load the service:
+
+```bash
+launchctl load ~/Library/LaunchAgents/com.letta.server.plist
+```
+
+### Linux (systemd)
+
+Create a systemd service:
+
+```ini /etc/systemd/system/letta.service
+[Unit]
+Description=Letta AI Server
+After=network.target
+
+[Service]
+Type=simple
+User=yourusername
+ExecStart=/usr/local/bin/letta server --port 8283
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Enable and start the service:
+
+```bash
+sudo systemctl enable letta
+sudo systemctl start letta
+sudo systemctl status letta
+```
+
+### Windows (Task Scheduler)
+
+1. Open Task Scheduler
+2. Create a new basic task
+3. Name it "Letta Server"
+4. Trigger: At startup
+5. Action: Start a program
+6. Program: `letta`
+7. Arguments: `server --port 8283`
+8. Check "Run whether user is logged on or not"
+
+## Verifying the Connection
+
+### Step 8: Test the Letta Connection
+
+Verify that Dashi can connect to your Letta server:
+
+```bash
+curl http://localhost:8283/health
+```
+
+You should receive a response like:
+
+```json
+{
+  "status": "healthy",
+  "version": "0.3.x"
+}
+```
+
+### Test with the Letta Client
+
+You can also test directly using the Letta client:
+
+```bash
+letta run agent-4d2e89d5-098b-469e-abe7-a671b4fed302
+```
+
+This opens an interactive session where you can test your agent's responses.
+
+## Troubleshooting
+
+### Server Won't Start
+
+**Port already in use:**
+```
+Error: Address already in use
+```
+
+Solution: Check if another process is using port 8283:
+
+```bash
+# macOS/Linux
+lsof -i :8283
+
+# Windows
+netstat -ano | findstr :8283
+```
+
+Kill the process or use a different port.
+
+### Connection Refused
+
+**Dashi can't connect to Letta:**
+
+1. Verify the server is running: `curl http://localhost:8283/health`
+2. Check firewall settings aren't blocking port 8283
+3. Ensure the `baseUrl` in `src/lib/letta.ts` matches your server URL
+4. Review Letta server logs for errors
+
+### Agent Not Found
+
+**Error: Agent {id} not found:**
+
+1. List all agents: `letta list agents`
+2. Verify your agent ID exists
+3. If missing, create a new agent and update `src/lib/letta.ts`
+4. Ensure you're connecting to the correct Letta server instance
+
+### Memory Issues
+
+**Agent running out of memory:**
+
+1. Reduce memory window size in agent configuration
+2. Increase system RAM allocation to Python
+3. Clear agent memory: `letta clear agent {agent-id}`
+4. Consider using a smaller LLM model
+
+### API Rate Limits
+
+**OpenAI API rate limit exceeded:**
+
+1. Implement request throttling
+2. Upgrade your OpenAI API plan
+3. Use a different LLM provider (Anthropic, local models, etc.)
+4. Cache common responses to reduce API calls
+
+## Advanced Configuration
+
+### Using Custom LLM Models
+
+Letta supports various LLM providers:
+
+```bash
+# Anthropic Claude
+letta configure --provider anthropic --model claude-3-opus
+
+# Local models via Ollama
+letta configure --provider ollama --model llama2
+
+# Azure OpenAI
+letta configure --provider azure --model gpt-4
+```
+
+### Memory Management
+
+Configure how Letta manages conversation memory:
+
+```python
+# In your Letta configuration
+memory_config = {
+    "core_memory_limit": 2000,  # tokens
+    "archival_memory": True,
+    "recall_memory_limit": 10,  # recent messages
+}
+```
+
+### Multi-Agent Setup
+
+You can create multiple agents for different purposes:
+
+```typescript src/lib/letta.ts
+// Specialized agents
+const assistant_agent_id = "agent-xxx-assistant";
+const technical_agent_id = "agent-xxx-technical";
+const creative_agent_id = "agent-xxx-creative";
+
+// Route to appropriate agent based on context
+export const generate_response = async (input: string, agentType: string) => {
+  const agent_id = agentType === 'technical' 
+    ? technical_agent_id 
+    : assistant_agent_id;
+    
+  const stream = await letta_client.agents.messages.createStream(agent_id, {
+    messages: [{ role: "user", content: input }],
+    streamTokens: true,
+  });
+  return stream;
+};
+```
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Environment Variables" icon="key" href="/configuration/environment-variables">
+    Configure all required environment variables
+  </Card>
+  <Card title="Groq API" icon="microphone" href="/configuration/groq-api">
+    Set up Groq for speech-to-text transcription
+  </Card>
+</CardGroup>
+
+## Resources
+
+- [Letta Documentation](https://docs.letta.ai)
+- [Letta GitHub Repository](https://github.com/cpacker/Letta)
+- [Letta Discord Community](https://discord.gg/letta)
+- [LLM Provider Comparison](https://docs.letta.ai/providers)

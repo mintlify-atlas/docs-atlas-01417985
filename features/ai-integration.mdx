@@ -1,0 +1,226 @@
+---
+title: AI Integration
+description: Powered by Letta AI for intelligent, context-aware conversations
+icon: brain
+---
+
+Dashi uses Letta AI to power intelligent, context-aware responses to your messages. Letta's advanced agent architecture enables natural conversations with memory and personalization.
+
+## Letta AI Overview
+
+Letta (formerly MemGPT) is an advanced AI agent platform designed for conversational applications:
+
+- **Stateful Conversations**: Maintains context across multiple interactions
+- **Memory Architecture**: Remembers previous conversations and user preferences
+- **Streaming Responses**: Real-time response generation for natural interaction
+- **Customizable Agents**: Configure agent behavior to match your needs
+
+<Info>
+  Dashi connects to a local Letta server running at `http://localhost:8283` for privacy and performance.
+</Info>
+
+## How It Works
+
+When you send a message to Dashi (via voice or text), here's what happens:
+
+1. **Message Submission**: Your input is sent to the Letta agent
+2. **Agent Processing**: The Letta agent analyzes your message using its context and memory
+3. **Response Generation**: The agent generates a relevant response
+4. **Streaming Display**: The response streams back in real-time, appearing word-by-word
+5. **Memory Update**: The conversation is stored for future context
+
+<Note>
+  All AI processing happens through the Letta client, which communicates with your local Letta server.
+</Note>
+
+## Agent Configuration
+
+Dashi uses a pre-configured Letta agent identified by its agent ID:
+
+```
+Agent ID: agent-4d2e89d5-098b-469e-abe7-a671b4fed302
+```
+
+This agent is configured with:
+- Conversational personality optimized for helpful assistance
+- Memory systems to track conversation history
+- Response generation optimized for streaming display
+
+<Tip>
+  You can customize the agent's behavior by modifying the agent configuration in your local Letta server.
+</Tip>
+
+## Streaming Responses
+
+Dashi uses Letta's streaming API for real-time response generation:
+
+### How Streaming Works
+
+1. **Token Streaming**: Responses are generated token-by-token
+2. **Real-time Display**: Each token appears immediately in the UI
+3. **Natural Flow**: Creates a conversational feel as you watch the response build
+4. **Efficient Processing**: Reduces perceived latency by showing progress
+
+### In Voice Mode
+
+When you use voice input:
+- Your speech is transcribed first
+- The transcription is sent to the Letta agent
+- Response streams next to the Dashi mascot
+- Text appears in cyan (`#8CEBE5`) without a background
+
+### In Chat Mode
+
+When you type a message:
+- Your message is sent immediately
+- An empty message bubble appears for Dashi's response
+- The response fills in character-by-character
+- The complete message remains in chat history
+
+<Info>
+  Streaming creates a more engaging experience by providing immediate feedback that Dashi is processing your request.
+</Info>
+
+## Conversational Context
+
+Letta's memory architecture enables contextual conversations:
+
+### Short-term Memory
+
+- Tracks the current conversation thread
+- Maintains context from previous messages in the session
+- Enables follow-up questions and references
+
+### Long-term Memory
+
+- Stores information across multiple sessions
+- Remembers user preferences and past interactions
+- Builds a personalized experience over time
+
+<Tip>
+  The more you interact with Dashi, the better it understands your preferences and communication style.
+</Tip>
+
+## Response Generation Process
+
+Here's how Dashi generates responses:
+
+1. **Input Processing**: Your message (text or transcribed voice) is formatted for the agent
+2. **Context Retrieval**: Letta loads relevant conversation history and memories
+3. **Generation**: The agent generates a response using the Letta AI model
+4. **Streaming**: Response chunks are sent back as they're generated
+5. **Display**: Each chunk is immediately displayed in the UI
+6. **Storage**: The complete exchange is stored for future context
+
+### Message Format
+
+Messages are sent to Letta in a structured format:
+
+```javascript
+{
+  role: "user",
+  content: "Your message text or transcription"
+}
+```
+
+The agent processes this format and generates an appropriate response based on:
+- Message content
+- Conversation history
+- Agent personality configuration
+- Learned preferences
+
+## Customizing Agent Behavior
+
+You can customize how Dashi responds by configuring the Letta agent:
+
+### Available Customizations
+
+<CardGroup cols={2}>
+  <Card title="Personality" icon="face-smile">
+    Adjust the agent's tone, style, and personality traits
+  </Card>
+  <Card title="Memory Settings" icon="database">
+    Configure how much context and history the agent retains
+  </Card>
+  <Card title="Response Length" icon="text">
+    Set preferences for concise or detailed responses
+  </Card>
+  <Card title="System Instructions" icon="gears">
+    Provide custom instructions for agent behavior
+  </Card>
+</CardGroup>
+
+### Accessing Agent Configuration
+
+To customize your Letta agent:
+
+1. **Open Letta Server**: Navigate to `http://localhost:8283` in your browser
+2. **Find Your Agent**: Look for agent ID `agent-4d2e89d5-098b-469e-abe7-a671b4fed302`
+3. **Edit Settings**: Modify personality, instructions, and memory settings
+4. **Save Changes**: Your updates apply immediately to future conversations
+
+<Note>
+  Changes to agent configuration affect all future conversations but don't modify past chat history.
+</Note>
+
+## Local AI Processing
+
+Dashi connects to a local Letta server for privacy and performance:
+
+### Benefits of Local Processing
+
+- **Privacy**: Your conversations stay on your machine
+- **Speed**: No network latency to external APIs
+- **Customization**: Full control over AI behavior and models
+- **Offline Capable**: Works without internet once models are downloaded
+
+### Requirements
+
+<Info>
+  You need a local Letta server running at `http://localhost:8283` for Dashi to function.
+</Info>
+
+To set up Letta:
+
+1. Install Letta following the [official documentation](https://docs.letta.ai)
+2. Start the Letta server on port 8283
+3. Create or configure your agent
+4. Note your agent ID for Dashi configuration
+
+## Error Handling
+
+Dashi gracefully handles AI integration issues:
+
+- **Connection Errors**: Clear messages if the Letta server is unavailable
+- **Generation Failures**: Fallback behavior if response generation fails
+- **Timeout Handling**: Appropriate timeouts for long-running operations
+- **Retry Logic**: Automatic retries for transient failures
+
+<Tip>
+  If you encounter AI response issues, check that your Letta server is running and accessible at `http://localhost:8283`.
+</Tip>
+
+## Performance Optimization
+
+Dashi's AI integration is optimized for responsiveness:
+
+- **Async Processing**: Non-blocking operations keep the UI responsive
+- **Stream Processing**: Responses appear immediately without waiting for completion
+- **Efficient Updates**: React state updates minimize re-renders
+- **Memory Management**: Proper cleanup of async generators and streams
+
+## Understanding the Letta Client
+
+The Letta client is initialized with minimal configuration:
+
+```typescript
+const letta_client = new LettaClient({
+  baseUrl: "http://localhost:8283"
+});
+```
+
+This client handles:
+- API communication with the Letta server
+- Stream management for real-time responses
+- Message formatting and agent interaction
+- Error handling and connection management

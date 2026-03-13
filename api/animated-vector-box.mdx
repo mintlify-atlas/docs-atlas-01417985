@@ -1,0 +1,293 @@
+---
+title: 'AnimatedVectorBox'
+description: 'Main animated UI component with voice recording and chat interface'
+---
+
+## Overview
+
+The `AnimatedVectorBox` is Dashi's primary UI component that provides an animated interface with voice recording capabilities and an interactive chat interface. It uses Framer Motion for smooth animations and Lottie for the initial animation sequence.
+
+**Location:** `src/components/ui/dashimain.tsx`
+
+**Key Features:**
+- Initial Lottie animation sequence
+- Click-to-activate interaction
+- Voice recording mode with visual feedback
+- Full chat interface mode
+- Streaming AI response display
+- Animated music notes during recording
+- Keyboard shortcuts for quick access
+
+## Props
+
+<ParamField path="width" type="number" default={100}>
+  Width of the component in pixels.
+</ParamField>
+
+<ParamField path="height" type="number" default={100}>
+  Height of the component in pixels.
+</ParamField>
+
+<ParamField path="vectorPath" type="string">
+  Single SVG path for the Dashi icon. Use `vectorPaths` instead for multiple paths.
+</ParamField>
+
+<ParamField path="vectorPaths" type="string[]">
+  Array of SVG paths for the Dashi icon. This is the preferred way to define the Dashi character, allowing for complex multi-path SVG graphics.
+  
+  Each path should be a valid SVG path data string. The component will render them with a gradient fill from `#D500D8` (purple) to `#8CEBE5` (cyan).
+</ParamField>
+
+<ParamField path="vectorColor" type="string">
+  Color for vector paths. **Deprecated** - the component now uses a fixed gradient from purple to cyan.
+</ParamField>
+
+<ParamField path="boxColor" type="string" default="black">
+  Background color of the container box.
+</ParamField>
+
+<ParamField path="borderRadius" type="number" default={16}>
+  Border radius of the container in pixels.
+</ParamField>
+
+<ParamField path="leftMargin" type="number" default={20}>
+  Left margin for positioning the component.
+</ParamField>
+
+## Usage
+
+### Basic Example
+
+```typescript
+import AnimatedVectorBox from "@/components/ui/dashimain";
+
+const vectorPaths = [
+  // Smile path
+  "M34.4363 58.929C35.531 57.78 37.3466 57.6793 38.5633 58.7259C39.8191 59.8065 39.9612 61.7014 38.8807 62.9573L38.6199 63.2542C35.9001 66.289 32.5388 68.1077 28.8582 68.1077C25.1873 68.1076 21.803 66.298 19.0232 63.2864L18.7557 62.9915L18.656 62.8734C17.6643 61.6344 17.8083 59.8215 19.0086 58.7562C20.2093 57.6908 22.0264 57.7642 23.1385 58.8968L23.2439 59.0091L23.6238 59.4212C25.5177 61.3948 27.3384 62.1076 28.8582 62.1077C30.4697 62.1077 32.3858 61.3061 34.3328 59.0433L34.4363 58.929Z",
+  
+  // Left eye
+  "M10.9998 46.0003C13.2089 46.0003 14.9998 47.7912 14.9998 50.0003C14.9996 52.2093 13.2088 54.0003 10.9998 54.0003H9.9998C7.79084 54.0003 6.00003 52.2092 5.9998 50.0003C5.9998 47.7912 7.7907 46.0004 9.9998 46.0003H10.9998Z",
+  
+  // Right eye
+  "M47.9998 46.0003C50.2089 46.0003 51.9998 47.7912 51.9998 50.0003C51.9996 52.2093 50.2088 54.0003 47.9998 54.0003H46.9998C44.7908 54.0003 43 52.2092 42.9998 50.0003C42.9998 47.7912 44.7907 46.0004 46.9998 46.0003H47.9998Z",
+  
+  // Face outline
+  "M14.576 3.09992C22.7629 -0.37136 32.0812 -0.855216 39.5291 1.28742C46.7916 3.37686 53.1167 8.32172 53.5262 16.2259L53.5418 16.6048V16.7591C53.505 18.3458 52.2292 19.6427 50.6248 19.6868C48.9689 19.7322 47.5896 18.4257 47.5437 16.7698C47.4228 12.3788 44.0147 8.8217 37.8709 7.05402C31.7968 5.30651 23.8891 5.66836 16.9178 8.62433C10.292 11.4339 8.21574 15.6995 8.15214 19.4446C8.11527 21.6222 8.75174 23.7768 9.80937 25.6107C14.1745 23.733 19.0447 22.3322 23.8641 21.4495C32.2293 19.9175 41.0304 19.8392 47.3621 21.9622C53.1083 23.8889 56.7656 26.6279 57.1258 30.4964C57.3 32.369 56.6025 33.9505 55.7947 35.0736C54.9927 36.1884 53.9539 37.0448 53.0057 37.595C48.585 40.1599 41.8361 41.4447 34.4041 41.1292C26.8911 40.8103 18.3552 38.8474 10.2156 34.5657L10.076 34.4915L9.94316 34.4036C9.34618 34.0039 8.7721 33.5572 8.22441 33.0706C6.98364 33.7723 5.84552 34.5166 4.83476 35.2982C3.52412 36.3114 1.64022 36.0705 0.626751 34.7601C-0.386569 33.4494 -0.145623 31.5656 1.16484 30.5521C2.17972 29.7673 3.28124 29.0252 4.45195 28.3255C2.96215 25.6369 2.09922 22.5254 2.15312 19.3431C2.2618 12.9398 6.0436 6.71785 14.576 3.09992ZM45.4549 27.6507C40.4866 25.9849 32.8331 25.907 24.9441 27.3519C21.3892 28.003 17.9062 28.9415 14.7195 30.1126C21.4908 33.3558 28.4834 34.873 34.659 35.1351C41.4364 35.4227 46.9145 34.1922 49.9939 32.4056C50.3086 32.223 50.6778 31.9112 50.9236 31.5696C51.1601 31.2409 51.154 31.0756 51.1521 31.053C51.1508 31.0387 51.1431 30.9654 51.0594 30.8216C50.9699 30.6682 50.7801 30.4128 50.3894 30.0823C49.5836 29.4007 48.0851 28.5326 45.4549 27.6507Z",
+];
+
+export default function Home() {
+  return (
+    <AnimatedVectorBox width={100} vectorPaths={vectorPaths} />
+  );
+}
+```
+
+## States and Modes
+
+The `AnimatedVectorBox` component has multiple interactive states:
+
+### 1. Default State
+- Low opacity (0.1)
+- Dashi icon centered at 65% horizontal position
+- Idle, waiting for first click
+- Initial Lottie animation plays on first load
+
+### 2. Activated State
+- Higher opacity (0.3)
+- Triggered by clicking on the component
+- Enables keyboard shortcuts
+- Dashi icon remains visible
+
+### 3. Voice Recording Mode
+- Activated via `Cmd+Opt+V` keyboard shortcut
+- Component expands to 300px width
+- Animated music notes appear next to Dashi
+- Music notes alternate between two animated SVG paths with color cycling
+- Records audio while key combination is held
+- Transcribes audio on key release
+- Displays streaming AI response
+
+### 4. Chat Interface Mode
+- Activated via `Cmd+Opt+T` keyboard shortcut
+- Component expands to 400px width and 600px height
+- Full chat interface with message history
+- Input field and send button
+- Dashi icon moves to top-left corner
+- Messages displayed in bubbles (user: cyan, AI: purple)
+- Supports streaming AI responses
+
+### 5. Generating Response State
+- Shows "Generating response..." placeholder
+- Streams response text as it arrives
+- Response appears next to Dashi icon in voice mode
+- Response appears in chat bubbles in chat mode
+
+## Keyboard Shortcuts
+
+<Note>
+All keyboard shortcuts require the component to be activated (clicked at least once).
+</Note>
+
+| Shortcut | Action |
+|----------|--------|
+| `Cmd+Opt+V` | Activate voice recording mode (hold to record, release to transcribe) |
+| `Cmd+Opt+T` | Activate chat interface mode |
+| `ESC` | Reset to default state |
+
+<Info>
+On Windows/Linux, use `Ctrl+Alt` instead of `Cmd+Opt`.
+</Info>
+
+## Animations
+
+The component features several sophisticated animations powered by Framer Motion:
+
+### Initial Animation
+- Plays Lottie animation from `imdashianimate.json` on first load
+- Duration: 3 seconds
+- Fades in Dashi icon with path drawing effect
+- Box opacity transitions from 0.3 to 0.1
+
+### Transition Animations
+- Smooth width/height transitions (0.5s duration, easeInOut)
+- Position changes animated with same timing
+- Opacity fades for state changes
+- 0.8s duration for reset animations
+
+### Voice Recording Visuals
+- Two animated SVG paths that alternate every 1 second
+- Paths scale between 1.0x and 1.2x
+- Colors cycle between `#8CEBE5` (cyan) and `#D500D8` (purple)
+- Third static path with stroke animation
+
+### Gradient Fill
+All Dashi vector paths use a vertical linear gradient:
+- Top: `#D500D8` (purple)
+- Bottom: `#8CEBE5` (cyan)
+
+### Path Drawing Effect
+- SVG paths animate with `pathLength` from 0 to 1
+- Staggered animation with 0.2s delay between paths
+- 1s duration per path
+- Creates a "drawing" effect on initial render
+
+## Integration
+
+The component integrates with several external systems:
+
+### Voice Recording
+Uses the `useVoiceRecorder` hook from `@/lib/tts`:
+- `startRecording()` - Begins audio capture
+- `stopAndTranscribe()` - Stops recording and returns transcription
+- `isRecording` - Boolean state for recording status
+- `error` - Error state if recording fails
+
+### AI Response Generation
+Uses `generate_response()` from `@/lib/letta`:
+- Accepts user message as input
+- Returns async generator for streaming responses
+- Each chunk contains `content` field with text
+
+## Component Structure
+
+```typescript
+interface AnimatedVectorBoxProps {
+  width?: number;
+  height?: number;
+  vectorPath?: string;
+  vectorPaths?: string[];
+  vectorColor?: string;
+  boxColor?: string;
+  borderRadius?: number;
+  leftMargin?: number;
+}
+```
+
+### Internal State
+- `hasMovedLeft` - Tracks if Dashi has moved from center
+- `isActivated` - First click activation state
+- `isExpanded` - Voice mode expansion state
+- `isActivatedState` - Chat mode activation state
+- `isInitialAnimation` - Controls initial Lottie animation
+- `chatInput` - Current chat input text
+- `chatMessages` - Array of chat message objects
+- `transcription` - Voice transcription result
+- `voiceResponse` - Streaming voice response text
+- `isGeneratingVoiceResponse` - AI generation state
+
+## Best Practices
+
+<Note>
+**Vector Paths:** Always provide `vectorPaths` as an array for complex multi-path SVG graphics. The component is designed to work best with the Dashi character's four paths (smile, left eye, right eye, face outline).
+</Note>
+
+<Info>
+**Responsive Width:** In voice mode with AI responses, the component automatically calculates width based on response text length, capped at 50% of screen width.
+</Info>
+
+<Note>
+**Chat Mode:** Chat messages support `isUser` boolean to distinguish between user messages (cyan bubbles, right-aligned) and AI messages (purple bubbles, left-aligned).
+</Note>
+
+## Examples
+
+### Custom Styling
+
+```typescript
+<AnimatedVectorBox
+  width={120}
+  height={120}
+  vectorPaths={dashiPaths}
+  boxColor="#1a1a1a"
+  borderRadius={24}
+  leftMargin={40}
+/>
+```
+
+### With State Management
+
+```typescript
+const [boxWidth, setBoxWidth] = useState(100);
+
+// Dynamically adjust width
+useEffect(() => {
+  const handleResize = () => {
+    setBoxWidth(window.innerWidth < 768 ? 80 : 100);
+  };
+  
+  window.addEventListener('resize', handleResize);
+  return () => window.removeEventListener('resize', handleResize);
+}, []);
+
+<AnimatedVectorBox
+  width={boxWidth}
+  vectorPaths={vectorPaths}
+/>
+```
+
+## Dependencies
+
+- **framer-motion** - Animation library
+- **lottie-react** - Lottie animation player
+- **@/lib/tts** - Voice recording utilities
+- **@/lib/letta** - AI response generation
+
+## TypeScript
+
+```typescript
+import AnimatedVectorBox from "@/components/ui/dashimain";
+
+// Props are all optional with sensible defaults
+const component = (
+  <AnimatedVectorBox
+    width={100}
+    height={100}
+    vectorPaths={[
+      "M34.4363 58.929C...", // Paths here
+    ]}
+    boxColor="black"
+    borderRadius={16}
+    leftMargin={20}
+  />
+);
+```

@@ -1,0 +1,522 @@
+---
+title: Frontend Architecture
+description: Deep dive into Dashi's Next.js and React frontend
+---
+
+## Frontend Overview
+
+The Dashi frontend is a modern React application built with Next.js 15.3.4, featuring advanced animations, voice recording, and real-time AI chat capabilities. The UI is styled with Tailwind CSS and animated with Framer Motion.
+
+## Project Structure
+
+### Directory Layout
+
+```
+src/
+├── app/                 # Next.js App Router
+│   ├── layout.tsx      # Root layout with providers
+│   ├── page.tsx        # Main application page
+│   ├── globals.css     # Global styles
+│   └── newpage/        # Additional routes
+├── components/
+│   ├── ui/
+│   │   ├── dashimain.tsx   # Main animated component (976 lines)
+│   │   ├── musicnotes.tsx  # Music note animations
+│   │   ├── button.tsx      # Button component
+│   │   ├── card.tsx        # Card component
+│   │   └── input.tsx       # Input component
+│   └── Overlay.tsx         # Overlay component
+├── lib/
+│   ├── letta.ts        # Letta AI integration
+│   ├── tts.ts          # Voice recording hook
+│   └── utils.ts        # Utility functions
+└── utils/
+    └── McpManager.ts   # MCP server manager
+```
+
+## Key Dependencies
+
+### Core Framework
+
+```json package.json
+{
+  "dependencies": {
+    "next": "15.3.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "typescript": "^5"
+  }
+}
+```
+
+### UI & Animation Libraries
+
+<CardGroup cols={2}>
+  <Card title="Framer Motion" icon="sparkles">
+    Advanced animation library for smooth transitions, SVG animations, and gesture handling (v12.18.1)
+  </Card>
+  <Card title="Lottie React" icon="film">
+    JSON-based animation playback for the initial Dashi animation (v2.4.1)
+  </Card>
+  <Card title="Tailwind CSS" icon="paintbrush">
+    Utility-first CSS framework for rapid styling (v4)
+  </Card>
+  <Card title="Lucide React" icon="icons">
+    Beautiful icon library with 1000+ icons (v0.522.0)
+  </Card>
+</CardGroup>
+
+### AI & Integration
+
+- **@letta-ai/letta-client** (v0.1.132): Client for Letta AI agent API
+- **@copilotkit/react-core** & **@copilotkit/react-ui** (v1.9.1): CopilotKit integration
+- **use-mcp** (v0.0.9): Model Context Protocol hooks
+
+### Utility Libraries
+
+- **class-variance-authority** (v0.7.1): Type-safe component variants
+- **clsx** (v2.1.1): Conditional className construction
+- **tailwind-merge** (v3.3.1): Merge Tailwind classes intelligently
+
+## Core Components
+
+### AnimatedVectorBox Component
+
+The main interactive component located at `src/components/ui/dashimain.tsx` (976 lines).
+
+#### Component Props
+
+```typescript src/components/ui/dashimain.tsx
+interface AnimatedVectorBoxProps {
+  width?: number;           // Default: 100
+  height?: number;          // Default: 100
+  vectorPath?: string;      // Single SVG path
+  vectorPaths?: string[];   // Multiple SVG paths
+  vectorColor?: string;     // Fill color
+  boxColor?: string;        // Default: "black"
+  borderRadius?: number;    // Default: 16
+  leftMargin?: number;      // Default: 20
+}
+```
+
+#### Key Features
+
+<Tabs>
+  <Tab title="State Management">
+    The component manages multiple states:
+
+    ```typescript
+    // Animation states
+    const [isActivated, setIsActivated] = useState(false);
+    const [isExpanded, setIsExpanded] = useState(false);
+    const [isActivatedState, setIsActivatedState] = useState(false);
+    const [isInitialAnimation, setIsInitialAnimation] = useState(true);
+
+    // UI states
+    const [chatInput, setChatInput] = useState("");
+    const [chatMessages, setChatMessages] = useState([]);
+    const [voiceResponse, setVoiceResponse] = useState("");
+    const [isGeneratingVoiceResponse, setIsGeneratingVoiceResponse] = useState(false);
+
+    // Voice recording
+    const [transcription, setTranscription] = useState<string | null>(null);
+    const { startRecording, stopAndTranscribe, isRecording } = useVoiceRecorder();
+    ```
+  </Tab>
+  <Tab title="Animations">
+    Uses Framer Motion for complex animations:
+
+    ```typescript
+    // Animated vector paths cycling
+    const [anim1, cycle1] = useCycle(
+      { d: path1, fill: "#8CEBE5" },
+      { d: scalePath(path1, 1.2), fill: "#D500D8" }
+    );
+
+    // Box animations
+    <motion.div
+      animate={{
+        width: chatModeWidth,
+        height: currentHeight,
+        left: currentLeft,
+        opacity: isActivated ? 0.3 : 0.1
+      }}
+      transition={{ duration: 0.5, ease: "easeInOut" }}
+    />
+    ```
+  </Tab>
+  <Tab title="Keyboard Controls">
+    Keyboard shortcuts trigger different modes:
+
+    ```typescript
+    // Cmd+Opt+V: Voice recording mode
+    if ((event.metaKey || event.ctrlKey) && event.altKey && isVKey) {
+      await startRecording();
+      setIsExpanded(true);
+    }
+
+    // Cmd+Opt+T: Text chat mode
+    if ((event.metaKey || event.ctrlKey) && event.altKey && isTKey) {
+      setIsActivatedState(true);
+      setIsExpanded(false);
+    }
+
+    // ESC: Reset to default
+    if (event.key === "Escape") {
+      handleReset();
+    }
+    ```
+  </Tab>
+</Tabs>
+
+#### SVG Path Scaling
+
+The component includes a utility to scale SVG paths:
+
+```typescript src/components/ui/dashimain.tsx:40
+function scalePath(path: string, scale: number): string {
+  return path.replace(/([0-9]*\.?[0-9]+)/g, (match: string) => {
+    const num = parseFloat(match);
+    return isNaN(num) ? match : (num * scale).toFixed(4);
+  });
+}
+```
+
+### Voice Recorder Hook
+
+Custom React hook for audio recording at `src/lib/tts.ts`.
+
+#### Hook Interface
+
+```typescript src/lib/tts.ts:4
+interface UseVoiceRecorderResult {
+  isRecording: boolean;
+  error: string | null;
+  startRecording: () => Promise<void>;
+  stopAndTranscribe: () => Promise<string | null>;
+}
+
+export function useVoiceRecorder(): UseVoiceRecorderResult
+```
+
+#### Recording Process
+
+<Steps>
+  <Step title="Start Recording">
+    Request microphone access and create MediaRecorder:
+
+    ```typescript src/lib/tts.ts:17
+    const startRecording = useCallback(async () => {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream, {
+        mimeType: "audio/webm",
+      });
+      mediaRecorder.start();
+      setIsRecording(true);
+    }, []);
+    ```
+  </Step>
+  <Step title="Process Audio">
+    Convert WebM to PCM and send to Tauri backend:
+
+    ```typescript src/lib/tts.ts:66
+    const audioContext = new AudioContext({ sampleRate: 16000 });
+    const arrayBuffer = await audioBlob.arrayBuffer();
+    const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+    const pcmData = audioBuffer.getChannelData(0); // Mono
+    const audioSamples = Array.from(pcmData);
+    ```
+  </Step>
+  <Step title="Invoke Tauri Command">
+    Call the Rust backend for transcription:
+
+    ```typescript src/lib/tts.ts:71
+    const transcription = await invoke<string>("transcribe", {
+      audio: audioSamples,
+    });
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  The hook requires microphone permissions. If denied, it sets an error state and stops recording.
+</Warning>
+
+### Letta AI Integration
+
+Connection to Letta AI agent at `src/lib/letta.ts`.
+
+```typescript src/lib/letta.ts
+import { LettaClient } from "@letta-ai/letta-client";
+
+const agent_id = "agent-4d2e89d5-098b-469e-abe7-a671b4fed302";
+
+export const letta_client = new LettaClient({
+  baseUrl: "http://localhost:8283",
+});
+
+export const generate_response = async (input: string) => {
+  const stream = await letta_client.agents.messages.createStream(agent_id, {
+    messages: [
+      {
+        role: "user",
+        content: input,
+      },
+    ],
+    streamTokens: true,
+  });
+  return stream;
+};
+```
+
+<Info>
+  Responses are streamed token-by-token for real-time display in the UI.
+</Info>
+
+### Streaming Response Handling
+
+The chat interface handles streaming responses from Letta:
+
+```typescript src/components/ui/dashimain.tsx:248
+const dashiResponseStream = await generate_response(result);
+setChatMessages((prev) => [...prev, { text: "", isUser: false }]);
+
+for await (const chunk of dashiResponseStream) {
+  if (chunk.content && chunk.content !== "undefined") {
+    setVoiceResponse((prev) => prev + chunk.content);
+    setChatMessages((prev) => {
+      const updated = [...prev];
+      if (updated.length > 0) {
+        updated[updated.length - 1] = {
+          ...updated[updated.length - 1],
+          text: (updated[updated.length - 1].text || "") + chunk.content,
+        };
+      }
+      return updated;
+    });
+  }
+}
+```
+
+## Styling Approach
+
+### Tailwind CSS Configuration
+
+The project uses Tailwind CSS 4 with custom configuration:
+
+```typescript tsconfig.json
+{
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  }
+}
+```
+
+### Utility Functions
+
+The `cn` utility merges Tailwind classes intelligently:
+
+```typescript src/lib/utils.ts
+import { clsx, type ClassValue } from "clsx"
+import { twMerge } from "tailwind-merge"
+
+export function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs))
+}
+```
+
+**Usage Example**:
+```typescript
+<div className={cn(
+  "base-class",
+  isActive && "active-class",
+  "override-class"
+)} />
+```
+
+### Inline Styles
+
+Many components use inline styles for dynamic animations:
+
+```typescript src/components/ui/dashimain.tsx:440
+style={{
+  backgroundColor: boxColor,
+  borderRadius: `${borderRadius}px`,
+  position: "relative",
+  overflow: "hidden",
+  boxShadow: "0 4px 8px rgba(0, 0, 0, 0.2)",
+}}
+```
+
+## Animation Patterns
+
+### Framer Motion Variants
+
+Animations use declarative variants:
+
+```typescript
+<motion.div
+  initial={{ opacity: 0, y: -20 }}
+  animate={{ opacity: 1, y: 0 }}
+  exit={{ opacity: 0, y: -20 }}
+  transition={{ duration: 0.5, ease: "easeInOut" }}
+/>
+```
+
+### SVG Path Animations
+
+Animated SVG paths for the Dashi character:
+
+```typescript src/components/ui/dashimain.tsx:787
+<motion.path
+  d={path}
+  fill="url(#vectorGradient)"
+  initial={{ pathLength: 0 }}
+  animate={{ pathLength: 1 }}
+  transition={{
+    duration: 1,
+    ease: "easeInOut",
+    delay: index * 0.2,
+  }}
+/>
+```
+
+### Gradient Definitions
+
+SVG gradients for the Dashi character:
+
+```typescript src/components/ui/dashimain.tsx:775
+<linearGradient
+  id="vectorGradient"
+  x1="0%"
+  y1="0%"
+  x2="0%"
+  y2="100%"
+>
+  <stop offset="0%" stopColor="#D500D8" />
+  <stop offset="100%" stopColor="#8CEBE5" />
+</linearGradient>
+```
+
+## State Machine
+
+The UI operates as a state machine:
+
+```
+┌─────────────┐
+│   Default   │ (opacity: 0.1, centered)
+└──────┬──────┘
+       │ Click or initial animation
+       ▼
+┌─────────────┐
+│  Activated  │ (opacity: 0.3, ready for input)
+└──┬───────┬──┘
+   │       │
+   │       └──► Cmd+Opt+T ──► ┌──────────────┐
+   │                          │  Chat Mode   │
+   │                          │  (text input)│
+   │                          └──────────────┘
+   │
+   └──► Cmd+Opt+V ──► ┌──────────────┐
+                       │  Voice Mode  │
+                       │  (recording) │
+                       └──────────────┘
+```
+
+## Layout System
+
+### Root Layout
+
+The root layout includes global providers:
+
+```typescript src/app/layout.tsx
+import { CopilotKit } from "@copilotkit/react-core";
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en">
+      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+        <CopilotKit publicApiKey="ck_pub_bd6434fb990a79d38df40606ee2e059a">
+          {children}
+        </CopilotKit>
+      </body>
+    </html>
+  );
+}
+```
+
+### Main Page
+
+The main page renders the AnimatedVectorBox:
+
+```typescript src/app/page.tsx
+export default function Home() {
+  const [boxWidth, setBoxWidth] = useState(100);
+
+  const vectorPaths = [
+    "M34.4363 58.929C...", // Mouth path
+    "M10.9998 46.0003C...", // Left eye path
+    "M47.9998 46.0003C...", // Right eye path
+    "M14.576 3.09992C...", // Face outline path
+  ];
+
+  return (
+    <main className="flex min-h-screen items-start justify-center p-4"
+      style={{
+        backgroundImage: "url(/darkmodemonterey.jpg)",
+        backgroundSize: "cover",
+      }}>
+      <AnimatedVectorBox width={boxWidth} vectorPaths={vectorPaths} />
+    </main>
+  );
+}
+```
+
+## TypeScript Configuration
+
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "target": "ES2017",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "strict": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "preserve",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  }
+}
+```
+
+## Performance Optimizations
+
+<CardGroup cols={2}>
+  <Card title="useCallback" icon="bolt">
+    Memoize functions to prevent unnecessary re-renders
+  </Card>
+  <Card title="Lazy State Updates" icon="clock">
+    Batch state updates during streaming responses
+  </Card>
+  <Card title="Conditional Rendering" icon="eye">
+    Only render components when needed (voice response, chat mode)
+  </Card>
+  <Card title="CSS Transforms" icon="arrows-rotate">
+    Use GPU-accelerated transforms for animations
+  </Card>
+</CardGroup>
+
+## Best Practices
+
+1. **Type Safety**: All components have TypeScript interfaces
+2. **Accessibility**: Keyboard shortcuts for all interactions
+3. **Error Handling**: Try-catch blocks for async operations
+4. **Code Organization**: Separate concerns (UI, logic, API)
+5. **Reusability**: Custom hooks (useVoiceRecorder) for shared logic
+
+<Note>
+  The frontend is designed to be responsive and performant, with careful attention to animation timing and state management.
+</Note>

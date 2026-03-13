@@ -1,0 +1,548 @@
+---
+title: Building Dashi
+description: Complete guide to building Dashi for development and production
+---
+
+## Build Overview
+
+Dashi uses a dual-build process: Next.js builds the frontend to static files, and Tauri bundles those files into a native desktop application.
+
+## Prerequisites
+
+### System Requirements
+
+<Tabs>
+  <Tab title="macOS">
+    - macOS 10.15 (Catalina) or later
+    - Xcode Command Line Tools: `xcode-select --install`
+    - Rust: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
+    - Node.js 18+ or Bun
+  </Tab>
+  <Tab title="Linux">
+    - Ubuntu 20.04+ or equivalent
+    - System dependencies:
+      ```bash
+      sudo apt update
+      sudo apt install libwebkit2gtk-4.0-dev \
+        build-essential \
+        curl \
+        wget \
+        libssl-dev \
+        libgtk-3-dev \
+        libayatana-appindicator3-dev \
+        librsvg2-dev
+      ```
+    - Rust: `curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh`
+    - Node.js 18+ or Bun
+  </Tab>
+  <Tab title="Windows">
+    - Windows 10/11
+    - Microsoft Visual Studio C++ Build Tools
+    - WebView2 (usually pre-installed on Windows 11)
+    - Rust: Download from https://rustup.rs/
+    - Node.js 18+ or Bun
+  </Tab>
+</Tabs>
+
+### Install Dependencies
+
+<CodeGroup>
+```bash npm
+# Install Node.js dependencies
+npm install
+
+# Install Tauri CLI
+npm install --save-dev @tauri-apps/cli
+```
+
+```bash bun
+# Install Node.js dependencies (recommended)
+bun install
+
+# Tauri CLI is already in devDependencies
+```
+
+```bash yarn
+# Install Node.js dependencies
+yarn install
+```
+</CodeGroup>
+
+### Verify Installation
+
+```bash
+# Check Rust version
+rustc --version  # Should be 1.77.2 or later
+
+# Check Node.js version
+node --version   # Should be 18.0.0 or later
+
+# Check Tauri CLI
+npm run tauri --version
+```
+
+## Environment Setup
+
+Create a `.env` file in the `src-tauri` directory:
+
+```bash .env
+GROQ_API_KEY=your_groq_api_key_here
+```
+
+<Warning>
+  The application will not run without a valid Groq API key. Get one from [https://console.groq.com](https://console.groq.com).
+</Warning>
+
+## Development Build
+
+### Frontend Development Server
+
+Run the Next.js development server with Turbopack:
+
+```bash package.json:6
+npm run dev
+# or
+bun dev
+```
+
+This starts the development server at `http://localhost:3000` with:
+- Hot module replacement (HMR)
+- Fast refresh
+- Turbopack bundler for faster compilation
+
+### Tauri Development Mode
+
+Run the full Tauri application in development mode:
+
+```bash
+npm run tauri dev
+# or
+bun tauri dev
+```
+
+This command:
+1. Runs `bun dev` (starts Next.js dev server)
+2. Compiles the Rust backend
+3. Opens the Tauri window pointing to `http://localhost:3000`
+4. Enables hot reload for both frontend and backend
+
+<Info>
+  Development mode includes logging and debugging features. See the console for Rust logs and the browser DevTools for frontend logs.
+</Info>
+
+### Development Configuration
+
+From `tauri.conf.json`:
+
+```json src-tauri/tauri.conf.json:6
+{
+  "build": {
+    "devUrl": "http://localhost:3000",
+    "beforeDevCommand": "bun dev"
+  }
+}
+```
+
+## Production Build
+
+### Step 1: Build Frontend
+
+Build the Next.js application to static files:
+
+```bash package.json:7
+npm run build
+# or
+bun build
+```
+
+This command:
+1. Compiles TypeScript to JavaScript
+2. Optimizes React components
+3. Bundles assets
+4. Outputs to `/out` directory (static export)
+
+<Note>
+  The build must complete successfully before running the Tauri build.
+</Note>
+
+### Step 2: Build Tauri Application
+
+Build the native desktop application:
+
+```bash
+npm run tauri build
+# or
+bun tauri build
+```
+
+This command:
+1. Runs `bun build` (builds Next.js)
+2. Compiles Rust in release mode
+3. Bundles frontend files from `/out`
+4. Creates platform-specific installers
+
+### Build Configuration
+
+From `tauri.conf.json`:
+
+```json src-tauri/tauri.conf.json:6
+{
+  "build": {
+    "frontendDist": "../out",
+    "beforeBuildCommand": "bun build"
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  }
+}
+```
+
+## Build Outputs
+
+### macOS
+
+After building, find outputs in:
+
+```
+src-tauri/target/release/
+├── bundle/
+│   ├── dmg/
+│   │   └── dashi_0.1.0_aarch64.dmg    # Disk image
+│   └── macos/
+│       └── dashi.app                   # Application bundle
+└── dashi                               # Raw executable
+```
+
+**Installers**:
+- `.dmg` - Disk image for distribution
+- `.app` - Application bundle
+
+### Linux
+
+```
+src-tauri/target/release/
+├── bundle/
+│   ├── deb/
+│   │   └── dashi_0.1.0_amd64.deb      # Debian package
+│   └── appimage/
+│       └── dashi_0.1.0_amd64.AppImage # AppImage
+└── dashi                               # Raw executable
+```
+
+**Installers**:
+- `.deb` - Debian/Ubuntu package
+- `.AppImage` - Universal Linux binary
+- `.rpm` - Red Hat/Fedora package (if configured)
+
+### Windows
+
+```
+src-tauri\target\release\
+├── bundle\
+│   ├── msi\
+│   │   └── dashi_0.1.0_x64_en-US.msi  # Windows Installer
+│   └── nsis\
+│       └── dashi_0.1.0_x64-setup.exe  # NSIS installer
+└── dashi.exe                           # Raw executable
+```
+
+**Installers**:
+- `.msi` - Windows Installer package
+- `.exe` - NSIS installer
+
+## Platform-Specific Builds
+
+### Build for Specific Target
+
+```bash
+# Build only for current platform
+cargo tauri build
+
+# Build for specific architecture (macOS)
+cargo tauri build --target aarch64-apple-darwin  # Apple Silicon
+cargo tauri build --target x86_64-apple-darwin   # Intel Mac
+
+# Build for specific architecture (Linux)
+cargo tauri build --target x86_64-unknown-linux-gnu
+
+# Build for specific architecture (Windows)
+cargo tauri build --target x86_64-pc-windows-msvc
+```
+
+### Universal Builds (macOS)
+
+Create a universal binary for both Intel and Apple Silicon:
+
+```bash
+rustup target add aarch64-apple-darwin
+rustup target add x86_64-apple-darwin
+cargo tauri build --target universal-apple-darwin
+```
+
+## Build Scripts
+
+### Available Scripts
+
+From `package.json`:
+
+```json package.json:5
+{
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  }
+}
+```
+
+<CardGroup cols={2}>
+  <Card title="dev" icon="laptop-code">
+    Starts Next.js dev server with Turbopack for fast HMR
+  </Card>
+  <Card title="build" icon="hammer">
+    Builds Next.js to static files in `/out` directory
+  </Card>
+  <Card title="start" icon="play">
+    Starts production server (not used with Tauri)
+  </Card>
+  <Card title="lint" icon="check">
+    Runs ESLint to check code quality
+  </Card>
+</CardGroup>
+
+## Optimization Options
+
+### Rust Build Optimizations
+
+Add to `Cargo.toml` for smaller binaries:
+
+```toml
+[profile.release]
+opt-level = "z"     # Optimize for size
+lto = true          # Enable Link Time Optimization
+codegen-units = 1   # Better optimization, slower compile
+strip = true        # Strip symbols
+```
+
+### Next.js Build Optimizations
+
+Configure in `next.config.ts`:
+
+```typescript next.config.ts
+const nextConfig: NextConfig = {
+  output: 'export',        // Static export for Tauri
+  images: { unoptimized: true }, // Disable Image Optimization API
+  // Add performance optimizations
+};
+```
+
+## Troubleshooting Build Issues
+
+### Common Issues
+
+<AccordionGroup>
+  <Accordion title="Error: GROQ_API_KEY env variable not set">
+    **Solution**: Create `.env` file in `src-tauri/` with your Groq API key:
+    ```bash
+    echo "GROQ_API_KEY=your_key_here" > src-tauri/.env
+    ```
+  </Accordion>
+  
+  <Accordion title="Error: Cannot find module '@tauri-apps/cli'">
+    **Solution**: Install Tauri CLI:
+    ```bash
+    npm install --save-dev @tauri-apps/cli
+    # or
+    bun add -d @tauri-apps/cli
+    ```
+  </Accordion>
+  
+  <Accordion title="Error: failed to bundle project">
+    **Solution**: Ensure Next.js build completed successfully:
+    ```bash
+    # Clean and rebuild
+    rm -rf out .next
+    npm run build
+    npm run tauri build
+    ```
+  </Accordion>
+  
+  <Accordion title="Rust compilation errors">
+    **Solution**: Update Rust toolchain:
+    ```bash
+    rustup update
+    rustup target add $(rustc -vV | grep host | cut -d' ' -f2)
+    ```
+  </Accordion>
+  
+  <Accordion title="WebView2 error (Windows)">
+    **Solution**: Install WebView2 Runtime:
+    - Download from: https://developer.microsoft.com/en-us/microsoft-edge/webview2/
+    - Install the Evergreen Bootstrapper
+  </Accordion>
+</AccordionGroup>
+
+### Build Cache Issues
+
+```bash
+# Clean all build artifacts
+rm -rf out .next src-tauri/target node_modules
+
+# Reinstall dependencies
+bun install
+
+# Rebuild from scratch
+bun build
+bun tauri build
+```
+
+### Verbose Build Logs
+
+```bash
+# Enable verbose Tauri logging
+TAURI_VERBOSE=1 npm run tauri build
+
+# Enable Rust backtrace
+RUST_BACKTRACE=1 cargo tauri build
+
+# Enable all debug output
+RUST_BACKTRACE=full TAURI_VERBOSE=1 cargo tauri build
+```
+
+## Continuous Integration
+
+### GitHub Actions Example
+
+```yaml .github/workflows/build.yml
+name: Build Dashi
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+      
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+      
+      - name: Install dependencies (Linux)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          sudo apt update
+          sudo apt install -y libwebkit2gtk-4.0-dev build-essential curl wget libssl-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
+      
+      - name: Install Node dependencies
+        run: npm install
+      
+      - name: Build application
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: npm run tauri build
+      
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: dashi-${{ matrix.os }}
+          path: src-tauri/target/release/bundle/
+```
+
+## Release Builds
+
+### Version Management
+
+Update version in multiple files:
+
+1. `src-tauri/Cargo.toml`: Update `version = "0.1.0"`
+2. `src-tauri/tauri.conf.json`: Update `version: "0.1.0"`
+3. `package.json`: Update `version: "0.1.0"`
+
+### Code Signing (macOS)
+
+```bash
+# Sign the application
+codesign --deep --force --verify --verbose --sign "Developer ID Application: Your Name" \
+  src-tauri/target/release/bundle/macos/dashi.app
+
+# Verify signature
+codesign --verify --verbose src-tauri/target/release/bundle/macos/dashi.app
+```
+
+### Notarization (macOS)
+
+```bash
+# Create DMG
+hdiutil create -volname "Dashi" -srcfolder src-tauri/target/release/bundle/macos/dashi.app \
+  -ov -format UDZO dashi.dmg
+
+# Submit for notarization
+xcrun notarytool submit dashi.dmg --apple-id "your@email.com" \
+  --password "app-specific-password" --team-id "TEAMID" --wait
+
+# Staple the notarization ticket
+xcrun stapler staple dashi.dmg
+```
+
+## Build Performance
+
+### Benchmarks
+
+Typical build times on M1 MacBook Pro:
+
+- **Development build**: 10-15 seconds (incremental)
+- **Production build**: 1-2 minutes (full)
+- **Frontend build**: 20-30 seconds
+- **Rust build (release)**: 1-1.5 minutes
+
+### Optimization Tips
+
+<CardGroup cols={2}>
+  <Card title="Use Bun" icon="bolt">
+    Bun is faster than npm/yarn for installing dependencies and running scripts
+  </Card>
+  <Card title="Incremental Builds" icon="layer-group">
+    Don't clean `target/` directory unless necessary for faster rebuilds
+  </Card>
+  <Card title="Parallel Builds" icon="server">
+    Use `cargo build -j $(nproc)` to use all CPU cores
+  </Card>
+  <Card title="Build Cache" icon="database">
+    Use sccache or similar tools to cache Rust compilation
+  </Card>
+</CardGroup>
+
+## Next Steps
+
+After building:
+
+1. **Test the application** on target platforms
+2. **Create release notes** documenting changes
+3. **Upload installers** to GitHub Releases or distribution platform
+4. **Update documentation** for new features
+
+<Info>
+  For distribution, consider using GitHub Releases, the Mac App Store, or other platform-specific stores.
+</Info>

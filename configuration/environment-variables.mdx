@@ -1,0 +1,188 @@
+---
+title: 'Environment Variables'
+description: 'Configure Dashi with environment variables for Groq API and Letta integration'
+icon: 'key'
+---
+
+## Overview
+
+Dashi requires specific environment variables to function properly. These variables configure the Groq API for speech-to-text transcription and the Letta AI server for conversational interactions.
+
+<Warning>
+  Never commit environment variables containing API keys or sensitive data to version control. Always use `.env` files and add them to your `.gitignore`.
+</Warning>
+
+## Required Environment Variables
+
+### GROQ_API_KEY
+
+<ParamField path="GROQ_API_KEY" type="string" required>
+  Your Groq API key for accessing the Whisper speech-to-text service. This key is used to transcribe audio input in real-time.
+  
+  The application will fail to start if this variable is not set, as it's required in `src-tauri/src/audio.rs:14`.
+</ParamField>
+
+**Usage in code:**
+```rust
+let api_key = env::var("GROQ_API_KEY")
+    .expect("GROQ_API_KEY env variable not set");
+```
+
+<Note>
+  Get your Groq API key by following the [Groq API Setup](/configuration/groq-api) guide.
+</Note>
+
+## Configuration File Setup
+
+### Creating a .env File
+
+For development, create a `.env` file in your project root:
+
+```bash .env
+GROQ_API_KEY=gsk_your_actual_api_key_here
+```
+
+### Platform-Specific Configuration
+
+<CodeGroup>
+
+```bash macOS/Linux
+# Temporary (current session only)
+export GROQ_API_KEY="gsk_your_actual_api_key_here"
+
+# Permanent (add to ~/.bashrc, ~/.zshrc, or ~/.profile)
+echo 'export GROQ_API_KEY="gsk_your_actual_api_key_here"' >> ~/.zshrc
+source ~/.zshrc
+```
+
+```powershell Windows (PowerShell)
+# Temporary (current session only)
+$env:GROQ_API_KEY = "gsk_your_actual_api_key_here"
+
+# Permanent (user-level)
+[System.Environment]::SetEnvironmentVariable('GROQ_API_KEY', 'gsk_your_actual_api_key_here', 'User')
+
+# Permanent (system-level, requires admin)
+[System.Environment]::SetEnvironmentVariable('GROQ_API_KEY', 'gsk_your_actual_api_key_here', 'Machine')
+```
+
+```cmd Windows (Command Prompt)
+# Temporary (current session only)
+set GROQ_API_KEY=gsk_your_actual_api_key_here
+
+# Permanent (use System Properties > Environment Variables GUI)
+# Or use setx command:
+setx GROQ_API_KEY "gsk_your_actual_api_key_here"
+```
+
+</CodeGroup>
+
+## Letta Server Configuration
+
+While not environment variables, Dashi also requires configuration for the Letta AI server:
+
+<ParamField path="baseUrl" type="string" default="http://localhost:8283">
+  The URL where your Letta server is running. This is configured in `src/lib/letta.ts:6`.
+</ParamField>
+
+<ParamField path="agent_id" type="string" default="agent-4d2e89d5-098b-469e-abe7-a671b4fed302">
+  Your Letta agent ID. This must match an agent created in your Letta server. Configured in `src/lib/letta.ts:3`.
+</ParamField>
+
+<Note>
+  Learn how to set up and configure Letta in the [Letta Setup](/configuration/letta-setup) guide.
+</Note>
+
+## Security Best Practices
+
+### Protecting Your API Keys
+
+1. **Never hardcode API keys** in your source code
+2. **Add .env to .gitignore** to prevent accidental commits
+3. **Use separate keys** for development and production
+4. **Rotate keys regularly** if they may have been exposed
+5. **Use environment-specific configurations** for different deployment environments
+
+### .gitignore Configuration
+
+Ensure your `.gitignore` includes:
+
+```gitignore
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# OS files
+.DS_Store
+Thumbs.db
+```
+
+### Key Rotation
+
+If you suspect your API key has been compromised:
+
+1. Immediately generate a new key in the Groq dashboard
+2. Update your environment variable with the new key
+3. Revoke the old key in the Groq dashboard
+4. Restart the Dashi application
+
+## Verification
+
+To verify your environment variables are set correctly:
+
+<CodeGroup>
+
+```bash macOS/Linux
+echo $GROQ_API_KEY
+```
+
+```powershell Windows (PowerShell)
+$env:GROQ_API_KEY
+```
+
+```cmd Windows (Command Prompt)
+echo %GROQ_API_KEY%
+```
+
+</CodeGroup>
+
+<Warning>
+  Be careful when checking environment variables in shared or public environments. Your API key will be displayed in plain text.
+</Warning>
+
+## Troubleshooting
+
+### GROQ_API_KEY not set error
+
+If you see the error: `GROQ_API_KEY env variable not set`
+
+1. Verify the environment variable is set using the verification commands above
+2. Restart your terminal or IDE after setting the variable
+3. For desktop applications, you may need to restart your entire system for system-level variables to take effect
+4. Ensure there are no typos in the variable name (it's case-sensitive)
+
+### Environment variable not loading
+
+1. **Check the scope**: User-level variables may not be available to system services
+2. **Restart required**: Some platforms require a restart after setting environment variables
+3. **IDE configuration**: Some IDEs need to be restarted to pick up new environment variables
+4. **Tauri-specific**: Ensure the Tauri application has access to environment variables at build time
+
+### Permission Issues
+
+If you encounter permission errors when setting environment variables:
+
+- **macOS/Linux**: Ensure you have write permissions to your shell configuration file
+- **Windows**: Setting machine-level variables requires administrator privileges
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Groq API Setup" icon="microphone" href="/configuration/groq-api">
+    Get your Groq API key and configure Whisper transcription
+  </Card>
+  <Card title="Letta Setup" icon="brain" href="/configuration/letta-setup">
+    Set up the Letta AI server for conversational interactions
+  </Card>
+</CardGroup>

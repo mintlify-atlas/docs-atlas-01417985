@@ -1,0 +1,166 @@
+---
+title: 'transcribe'
+description: 'Transcribe audio to text using Groq Whisper API'
+---
+
+## Overview
+
+The `transcribe` command converts audio samples to text using the Groq Whisper API (whisper-large-v3 model). It processes floating-point audio samples, converts them to WAV format, and sends them to the Groq speech-to-text service.
+
+## Function Signature
+
+```rust
+#[tauri::command]
+pub async fn transcribe(audio: Vec<f32>) -> Result<String, String>
+```
+
+**Source:** `src-tauri/src/audio.rs:45-83`
+
+## Parameters
+
+<ParamField path="audio" type="Vec<f32>" required>
+  Audio samples as a floating-point array. Each sample should be normalized between -1.0 and 1.0. The audio is internally converted to 16kHz mono WAV format before transcription.
+</ParamField>
+
+## Returns
+
+<ResponseField name="Result" type="Result<String, String>">
+  Returns a Result containing either:
+  
+  <ResponseField name="Ok" type="String">
+    The transcribed text from the audio input
+  </ResponseField>
+  
+  <ResponseField name="Err" type="String">
+    An error message if transcription fails (e.g., "Failed to get response from Groq: ...")
+  </ResponseField>
+</ResponseField>
+
+## Usage Example
+
+<CodeGroup>
+
+```typescript TypeScript
+import { invoke } from "@tauri-apps/api/core";
+
+// Record audio using Web Audio API
+const audioContext = new AudioContext({ sampleRate: 16000 });
+const arrayBuffer = await audioBlob.arrayBuffer();
+const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+const pcmData = audioBuffer.getChannelData(0); // Use first channel (mono)
+const audioSamples = Array.from(pcmData);
+
+// Invoke the transcribe command
+try {
+  const transcription = await invoke<string>("transcribe", {
+    audio: audioSamples,
+  });
+  console.log("Transcription:", transcription);
+} catch (error) {
+  console.error("Failed to transcribe audio:", error);
+}
+```
+
+```rust Rust Command
+#[tauri::command]
+pub async fn transcribe(audio: Vec<f32>) -> Result<String, String> {
+  println!("Processing audio...");
+  
+  // Process the audio to create WAV data in memory
+  let wav_data = process_audio(audio)?;
+  println!("Audio processed, WAV size: {} bytes", wav_data.len());
+
+  // Create the speech-to-text request
+  let request = SpeechToTextRequest::new(wav_data)
+      .temperature(0.7)
+      .language("en")
+      .model("whisper-large-v3");
+
+  println!("Getting Groq client...");
+  let client = get_client().await;
+
+  println!("Sending request to Groq API...");
+  let result = client.speech_to_text(request).await;
+
+  match result {
+      Ok(response) => {
+          println!("Groq API Success. Transcription: {}", response.text);
+          Ok(response.text)
+      }
+      Err(e) => {
+          eprintln!("Groq API Error: {:?}", e);
+          Err(format!("Failed to get response from Groq: {}", e))
+      }
+  }
+}
+```
+
+</CodeGroup>
+
+## Groq API Configuration
+
+The transcribe command uses the following Groq API settings:
+
+- **Model:** `whisper-large-v3` - Groq's Whisper large model v3
+- **Temperature:** `0.7` - Controls randomness in transcription
+- **Language:** `en` - English language detection
+- **API Key:** Loaded from `GROQ_API_KEY` environment variable
+
+## Error Handling
+
+The command can fail at several stages:
+
+1. **Audio Processing Error:** If the audio samples cannot be converted to WAV format
+   - Returns: `Err("Failed to write WAV: ...")`
+
+2. **Groq API Error:** If the API request fails
+   - Returns: `Err("Failed to get response from Groq: ...")`
+
+3. **Missing API Key:** If `GROQ_API_KEY` environment variable is not set
+   - Panics: `"GROQ_API_KEY env variable not set"`
+
+### Example Error Handling
+
+```typescript
+try {
+  const transcription = await invoke<string>("transcribe", {
+    audio: audioSamples,
+  });
+  // Handle successful transcription
+} catch (err) {
+  // Error is a string message from Rust
+  if (err.includes("Groq")) {
+    console.error("API error:", err);
+  } else {
+    console.error("Audio processing error:", err);
+  }
+}
+```
+
+## Audio Format Requirements
+
+The input audio must meet these specifications:
+
+- **Format:** Floating-point samples (`f32`)
+- **Range:** Normalized between -1.0 and 1.0
+- **Channels:** Mono (single channel)
+- **Sample Rate:** 16kHz (recommended for Whisper models)
+
+The audio is automatically converted to WAV format internally using the `process_audio` function before being sent to Groq.
+
+## Related Commands
+
+- [process_audio](/api/process-audio) - Converts audio samples to WAV format (used internally by transcribe)
+
+## Implementation Details
+
+The transcribe command follows this pipeline:
+
+1. Accepts `Vec<f32>` audio samples from the frontend
+2. Calls `process_audio()` to convert to WAV bytes
+3. Creates a `SpeechToTextRequest` with the WAV data
+4. Gets the shared Groq client instance (initialized once)
+5. Sends the request to Groq's speech-to-text API
+6. Returns the transcribed text or error message
+
+The Groq client is initialized lazily using `OnceCell` to ensure only one instance exists throughout the application lifecycle.

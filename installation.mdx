@@ -1,0 +1,534 @@
+---
+title: 'Installation'
+description: 'Complete installation guide for all platforms'
+---
+
+# Installation
+
+This guide covers detailed installation instructions for Dashi across different operating systems and platforms.
+
+## System Requirements
+
+<CardGroup cols={3}>
+  <Card title="CPU" icon="microchip">
+    x86_64 or ARM64 processor
+  </Card>
+  <Card title="RAM" icon="memory">
+    4GB minimum, 8GB recommended
+  </Card>
+  <Card title="Storage" icon="hard-drive">
+    500MB for installation
+  </Card>
+</CardGroup>
+
+### Software Requirements
+
+<Tabs>
+  <Tab title="All Platforms">
+    - **Node.js**: Version 20 or higher
+    - **Rust**: Version 1.77.2 or higher
+    - **Git**: For cloning the repository
+  </Tab>
+  <Tab title="macOS">
+    - **Xcode Command Line Tools**: Required for compilation
+    - **macOS**: 10.15 (Catalina) or later
+  </Tab>
+  <Tab title="Linux">
+    - **Build essentials**: gcc, make, pkg-config
+    - **WebKit2GTK**: For Tauri webview
+    - **System libraries**: See platform-specific section
+  </Tab>
+  <Tab title="Windows">
+    - **Microsoft C++ Build Tools**: Required for native modules
+    - **Windows**: 10 version 1809 or later
+  </Tab>
+</Tabs>
+
+## Installing Node.js/Bun
+
+<Steps>
+  <Step title="Choose your package manager">
+    Dashi works with any Node.js package manager. We recommend **Bun** for optimal performance.
+
+    <Tabs>
+      <Tab title="Bun (Recommended)">
+        Install Bun for faster dependency installation and builds:
+
+        ```bash macOS/Linux
+        curl -fsSL https://bun.sh/install | bash
+        ```
+
+        ```powershell Windows
+        powershell -c "irm bun.sh/install.ps1 | iex"
+        ```
+
+        Verify installation:
+        ```bash
+        bun --version
+        ```
+      </Tab>
+
+      <Tab title="Node.js">
+        Install Node.js 20+ using your preferred method:
+
+        **Using nvm (recommended):**
+        ```bash
+        # Install nvm
+        curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.0/install.sh | bash
+
+        # Install Node.js
+        nvm install 20
+        nvm use 20
+        ```
+
+        **Or download directly:**
+        Visit [nodejs.org](https://nodejs.org/) and download the installer.
+
+        Verify installation:
+        ```bash
+        node --version
+        npm --version
+        ```
+      </Tab>
+
+      <Tab title="pnpm">
+        Install pnpm if you prefer it over npm:
+
+        ```bash
+        npm install -g pnpm
+        ```
+
+        Verify installation:
+        ```bash
+        pnpm --version
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+</Steps>
+
+## Installing Rust and Tauri Prerequisites
+
+<Steps>
+  <Step title="Install Rust">
+    Rust is required for building the Tauri desktop application. Dashi requires **Rust 1.77.2** or higher.
+
+    <Tabs>
+      <Tab title="macOS/Linux">
+        ```bash
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+        ```
+
+        Follow the prompts and restart your terminal. Then verify:
+
+        ```bash
+        rustc --version
+        cargo --version
+        ```
+
+        <Info>
+          The installer will automatically configure your PATH. If `rustc` is not found, add `~/.cargo/bin` to your PATH.
+        </Info>
+      </Tab>
+
+      <Tab title="Windows">
+        1. Download and install [rustup-init.exe](https://win.rustup.rs/)
+        2. Run the installer and follow the prompts
+        3. Install Microsoft C++ Build Tools when prompted
+        4. Restart your terminal
+
+        Verify installation:
+        ```powershell
+        rustc --version
+        cargo --version
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Install platform-specific dependencies">
+    Tauri requires additional system libraries depending on your platform.
+
+    <Tabs>
+      <Tab title="macOS">
+        Install Xcode Command Line Tools:
+
+        ```bash
+        xcode-select --install
+        ```
+
+        <Note>
+          If you have Xcode installed, the command line tools are already included.
+        </Note>
+      </Tab>
+
+      <Tab title="Ubuntu/Debian">
+        ```bash
+        sudo apt update
+        sudo apt install -y \
+          libwebkit2gtk-4.1-dev \
+          build-essential \
+          curl \
+          wget \
+          file \
+          libxdo-dev \
+          libssl-dev \
+          libayatana-appindicator3-dev \
+          librsvg2-dev
+        ```
+      </Tab>
+
+      <Tab title="Fedora">
+        ```bash
+        sudo dnf install \
+          webkit2gtk4.1-devel \
+          openssl-devel \
+          curl \
+          wget \
+          file \
+          libappindicator-gtk3-devel \
+          librsvg2-devel
+        sudo dnf group install "C Development Tools and Libraries"
+        ```
+      </Tab>
+
+      <Tab title="Arch Linux">
+        ```bash
+        sudo pacman -Syu
+        sudo pacman -S --needed \
+          webkit2gtk-4.1 \
+          base-devel \
+          curl \
+          wget \
+          file \
+          openssl \
+          appmenu-gtk-module \
+          gtk3 \
+          libappindicator-gtk3 \
+          librsvg \
+          libvips
+        ```
+      </Tab>
+
+      <Tab title="Windows">
+        Install Microsoft C++ Build Tools:
+
+        1. Download [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/#build-tools-for-visual-studio-2022)
+        2. Run the installer
+        3. Select "Desktop development with C++"
+        4. Install the selected components
+
+        <Warning>
+          You need at least the MSVC v142+ toolset and Windows 10 SDK.
+        </Warning>
+      </Tab>
+    </Tabs>
+  </Step>
+</Steps>
+
+## Installing Dashi
+
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/yourusername/dashi.git
+    cd dashi
+    ```
+  </Step>
+
+  <Step title="Install Node.js dependencies">
+    Install the required dependencies using your package manager of choice:
+
+    <CodeGroup>
+      ```bash npm
+      npm install
+      ```
+
+      ```bash bun
+      bun install
+      ```
+
+      ```bash pnpm
+      pnpm install
+      ```
+
+      ```bash yarn
+      yarn install
+      ```
+    </CodeGroup>
+
+    This will install all dependencies defined in `package.json`, including:
+
+    **Core Dependencies:**
+    - `next@15.3.4` - React framework
+    - `react@19.0.0` - UI library
+    - `@tauri-apps/cli@2.5.0` - Desktop app framework
+    - `@letta-ai/letta-client@0.1.132` - Conversational AI client
+    - `@copilotkit/react-core@1.9.1` - CopilotKit integration
+    - `framer-motion@12.18.1` - Animations
+    - `tailwindcss@4` - Styling
+
+    **Development Dependencies:**
+    - `typescript@5`
+    - `eslint@9`
+    - `@tailwindcss/postcss@4`
+  </Step>
+
+  <Step title="Build Rust dependencies">
+    Compile the Rust backend components:
+
+    ```bash
+    cd src-tauri
+    cargo build
+    cd ..
+    ```
+
+    This compiles the Tauri application and Groq Rust bindings.
+
+    <Info>
+      The first build may take several minutes as Cargo downloads and compiles all dependencies.
+    </Info>
+  </Step>
+
+  <Step title="Configure environment">
+    Create a `.env.local` file in the project root:
+
+    ```bash
+    touch .env.local
+    ```
+
+    Add your Groq API key:
+
+    ```bash
+    GROQ_API_KEY=your_groq_api_key_here
+    ```
+
+    <Warning>
+      Never commit `.env.local` to version control. It's already included in `.gitignore`.
+    </Warning>
+  </Step>
+
+  <Step title="Verify installation">
+    Test that everything is working:
+
+    <CodeGroup>
+      ```bash Next.js dev server
+      npm run dev
+      # or
+      bun dev
+      ```
+
+      ```bash Tauri desktop app
+      bun tauri dev
+      ```
+    </CodeGroup>
+
+    The Next.js server should start at [http://localhost:3000](http://localhost:3000), and the Tauri app should launch in a new window.
+  </Step>
+</Steps>
+
+## Platform-Specific Setup
+
+<AccordionGroup>
+  <Accordion title="macOS - Code Signing Issues">
+    If you encounter code signing issues when running the Tauri app:
+
+    ```bash
+    # Clear derived data
+    rm -rf ~/Library/Developer/Xcode/DerivedData
+
+    # Rebuild
+    cd src-tauri
+    cargo clean
+    cargo build
+    ```
+
+    For development, you can disable code signing in `src-tauri/tauri.conf.json`:
+
+    ```json
+    "bundle": {
+      "macOS": {
+        "signingIdentity": null
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Linux - Audio Permissions">
+    On Linux, you may need to grant audio recording permissions:
+
+    ```bash
+    # For PulseAudio
+    pactl list sources
+
+    # For PipeWire
+    pw-cli list-objects
+    ```
+
+    Ensure your user is in the `audio` group:
+
+    ```bash
+    sudo usermod -a -G audio $USER
+    ```
+
+    Log out and back in for changes to take effect.
+  </Accordion>
+
+  <Accordion title="Windows - WebView2 Runtime">
+    Windows requires the WebView2 runtime for Tauri applications:
+
+    1. Download the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)
+    2. Install the Evergreen Standalone Installer
+    3. Restart your computer
+
+    <Note>
+      Most Windows 10/11 systems already have WebView2 installed through Windows Update.
+    </Note>
+  </Accordion>
+
+  <Accordion title="WSL (Windows Subsystem for Linux)">
+    While you can develop the Next.js portion in WSL, Tauri desktop apps require native Windows:
+
+    **Option 1: Hybrid approach**
+    - Run Next.js dev server in WSL
+    - Build Tauri app in Windows
+    - Access WSL server from Windows at `localhost:3000`
+
+    **Option 2: Full Windows development**
+    - Use Windows Terminal with PowerShell
+    - Install all tools natively on Windows
+  </Accordion>
+</AccordionGroup>
+
+## Troubleshooting Common Issues
+
+<AccordionGroup>
+  <Accordion title="'cargo' command not found">
+    The Rust toolchain is not in your PATH.
+
+    **Solution:**
+    ```bash
+    # macOS/Linux
+    source $HOME/.cargo/env
+
+    # Or add to ~/.bashrc or ~/.zshrc:
+    export PATH="$HOME/.cargo/bin:$PATH"
+    ```
+
+    On Windows, restart your terminal after installing Rust.
+  </Accordion>
+
+  <Accordion title="Node version conflicts">
+    If you have multiple Node versions installed:
+
+    **Using nvm:**
+    ```bash
+    nvm install 20
+    nvm use 20
+    nvm alias default 20
+    ```
+
+    **Verify:**
+    ```bash
+    node --version  # Should show v20.x.x
+    ```
+  </Accordion>
+
+  <Accordion title="Tauri build fails on Linux">
+    Common causes:
+    1. Missing system dependencies
+    2. Outdated package lists
+
+    **Solution:**
+    ```bash
+    # Update package lists
+    sudo apt update
+
+    # Reinstall dependencies
+    sudo apt install -y libwebkit2gtk-4.1-dev build-essential curl wget file libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+    # Clean and rebuild
+    cd src-tauri
+    cargo clean
+    cargo build
+    ```
+  </Accordion>
+
+  <Accordion title="Permission denied errors">
+    If you encounter permission errors during installation:
+
+    **Don't use sudo with npm/bun:**
+    ```bash
+    # Wrong
+    sudo npm install
+
+    # Correct
+    npm install
+    ```
+
+    If npm requires sudo, fix npm permissions:
+    ```bash
+    mkdir ~/.npm-global
+    npm config set prefix '~/.npm-global'
+    echo 'export PATH=~/.npm-global/bin:$PATH' >> ~/.bashrc
+    source ~/.bashrc
+    ```
+  </Accordion>
+
+  <Accordion title="Groq API connection fails">
+    Ensure the environment variable is loaded:
+
+    ```bash
+    # Verify it's set
+    echo $GROQ_API_KEY
+    ```
+
+    If empty, check that:
+    1. `.env.local` exists in the project root
+    2. The variable is named exactly `GROQ_API_KEY`
+    3. You restarted the dev server after creating the file
+
+    <Info>
+      The Groq API key is loaded at runtime by the Rust backend using the `dotenv` crate.
+    </Info>
+  </Accordion>
+
+  <Accordion title="Letta client connection timeout">
+    The default Letta server URL is `http://localhost:8283`. If your server is elsewhere:
+
+    1. Open `src/lib/letta.ts`
+    2. Update the `baseUrl`:
+    ```typescript
+    export const letta_client = new LettaClient({
+      baseUrl: "http://your-server:port",
+    });
+    ```
+    3. Update the `agent_id` if needed
+    4. Restart the dev server
+  </Accordion>
+</AccordionGroup>
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Start building with Dashi immediately
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/configuration">
+    Customize your Dashi installation
+  </Card>
+  <Card title="Development" icon="code" href="/development">
+    Learn about the development workflow
+  </Card>
+  <Card title="Building for Production" icon="box" href="/development/building">
+    Create production builds and installers
+  </Card>
+</CardGroup>
+
+## Getting Help
+
+If you encounter issues not covered here:
+
+- Review installation troubleshooting section above
+- Check [GitHub Issues](https://github.com/ehcaw/dashi/issues)
+- Read the [API documentation](/api/transcribe)

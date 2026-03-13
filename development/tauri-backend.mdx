@@ -1,0 +1,564 @@
+---
+title: Tauri Backend
+description: Rust backend architecture and audio processing pipeline
+---
+
+## Backend Overview
+
+Dashi's backend is built with Tauri 2.5.0, providing a native Rust layer that handles audio processing, API integration, and system-level operations. The backend communicates with the frontend via Tauri's IPC (Inter-Process Communication) mechanism.
+
+## Architecture
+
+### Tauri Structure
+
+```
+src-tauri/
+├── src/
+│   ├── main.rs          # Entry point, loads environment
+│   ├── lib.rs           # Tauri app builder and handlers
+│   └── audio.rs         # Audio processing and transcription
+├── groq_rs/             # Custom Groq API module
+│   ├── src/
+│   │   ├── lib.rs      # Groq client implementation
+│   │   └── message.rs  # API message types
+│   └── Cargo.toml      # Module dependencies
+├── capabilities/        # Tauri security capabilities
+├── icons/               # Application icons
+├── Cargo.toml          # Main dependencies
+└── tauri.conf.json     # Tauri configuration
+```
+
+## Entry Point
+
+### main.rs
+
+The application entry point loads environment variables and starts the Tauri runtime:
+
+```rust src-tauri/src/main.rs
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use dotenv::dotenv;
+
+fn main() {
+  dotenv().ok();
+  app_lib::run();
+}
+```
+
+<Info>
+  The `windows_subsystem = "windows"` attribute prevents a console window from appearing on Windows in release builds.
+</Info>
+
+### lib.rs
+
+The library crate defines the Tauri application:
+
+```rust src-tauri/src/lib.rs
+mod audio;
+
+use audio::transcribe;
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+  tauri::Builder::default()
+    .setup(|app| {
+      if cfg!(debug_assertions) {
+        app.handle().plugin(
+          tauri_plugin_log::Builder::default()
+            .level(log::LevelFilter::Info)
+            .build(),
+        )?;
+      }
+      Ok(())
+    })
+    .invoke_handler(tauri::generate_handler![transcribe])
+    .run(tauri::generate_context!())
+    .expect("error while running tauri application");
+}
+```
+
+<Note>
+  Logging is only enabled in debug builds to reduce binary size and improve performance in production.
+</Note>
+
+## Command Handlers
+
+### Tauri Commands
+
+Tauri commands are Rust functions exposed to the frontend via the `#[tauri::command]` macro.
+
+#### transcribe Command
+
+The main command that processes audio and returns transcription:
+
+```rust src-tauri/src/audio.rs:45
+#[tauri::command]
+pub async fn transcribe(audio: Vec<f32>) -> Result<String, String> {
+  println!("Processing audio...");
+  
+  // Process the audio to create WAV data in memory
+  let wav_data = process_audio(audio)?;
+  println!("Audio processed, WAV size: {} bytes", wav_data.len());
+
+  // Create the speech-to-text request
+  let request = SpeechToTextRequest::new(wav_data)
+      .temperature(0.7)
+      .language("en")
+      .model("whisper-large-v3");
+
+  println!("Getting Groq client...");
+  let client = get_client().await;
+
+  println!("Sending request to Groq API...");
+  let result = client.speech_to_text(request).await;
+
+  match result {
+      Ok(response) => {
+          println!("Groq API Success. Transcription: {}", response.text);
+          Ok(response.text)
+      }
+      Err(e) => {
+          eprintln!("Groq API Error: {:?}", e);
+          Err(format!("Failed to get response from Groq: {}", e))
+      }
+  }
+}
+```
+
+**Function Signature**:
+- **Input**: `audio: Vec<f32>` - PCM float32 samples from frontend (16kHz mono)
+- **Output**: `Result<String, String>` - Transcription text or error message
+- **Async**: Uses Tokio runtime for non-blocking execution
+
+<Warning>
+  The function returns `Result<String, String>` to provide error messages to the frontend. Always handle errors gracefully.
+</Warning>
+
+## Audio Processing Pipeline
+
+### WAV Conversion
+
+The `process_audio` function converts float32 PCM samples to WAV format:
+
+```rust src-tauri/src/audio.rs:22
+#[tauri::command]
+pub fn process_audio(audio: Vec<f32>) -> Result<Vec<u8>, String> {
+    let spec = hound::WavSpec {
+        channels: 1,          // Mono audio
+        sample_rate: 16000,   // 16kHz required by Whisper
+        bits_per_sample: 16,  // 16-bit PCM
+        sample_format: SampleFormat::Int,
+    };
+
+    let mut buffer = Cursor::new(Vec::new());
+    {
+        let mut writer = hound::WavWriter::new(&mut buffer, spec)
+            .map_err(|e| e.to_string())?;
+
+        for &sample in &audio {
+            let sample_i16 = (sample * 32767.0) as i16;
+            writer.write_sample(sample_i16).map_err(|e| e.to_string())?;
+        }
+        writer.finalize().map_err(|e| e.to_string())?;
+    }
+
+    Ok(buffer.into_inner())
+}
+```
+
+### Audio Format Specifications
+
+<CardGroup cols={2}>
+  <Card title="Input Format" icon="microphone">
+    - **Type**: `Vec<f32>`
+    - **Range**: -1.0 to 1.0
+    - **Sample Rate**: 16kHz
+    - **Channels**: 1 (Mono)
+  </Card>
+  <Card title="Output Format" icon="file-audio">
+    - **Type**: `Vec<u8>` (WAV bytes)
+    - **Encoding**: 16-bit PCM
+    - **Sample Rate**: 16kHz
+    - **Channels**: 1 (Mono)
+  </Card>
+</CardGroup>
+
+### Conversion Process
+
+<Steps>
+  <Step title="Create WAV Specification">
+    Define the WAV file parameters:
+    ```rust
+    let spec = hound::WavSpec {
+        channels: 1,
+        sample_rate: 16000,
+        bits_per_sample: 16,
+        sample_format: SampleFormat::Int,
+    };
+    ```
+  </Step>
+  <Step title="Initialize In-Memory Buffer">
+    Use a `Cursor` to write WAV data to memory:
+    ```rust
+    let mut buffer = Cursor::new(Vec::new());
+    let mut writer = hound::WavWriter::new(&mut buffer, spec)?;
+    ```
+  </Step>
+  <Step title="Convert and Write Samples">
+    Convert float32 to int16 and write:
+    ```rust
+    for &sample in &audio {
+        let sample_i16 = (sample * 32767.0) as i16;
+        writer.write_sample(sample_i16)?;
+    }
+    ```
+  </Step>
+  <Step title="Finalize and Return">
+    Finalize the WAV file and return bytes:
+    ```rust
+    writer.finalize()?;
+    Ok(buffer.into_inner())
+    ```
+  </Step>
+</Steps>
+
+## Groq API Integration
+
+### Groq Client
+
+The Groq client is initialized once using `OnceCell` for thread-safe singleton pattern:
+
+```rust src-tauri/src/audio.rs:10
+use tokio::sync::OnceCell;
+
+static GROQ_CLIENT: OnceCell<AsyncGroqClient> = OnceCell::const_new();
+
+async fn get_client() -> &'static AsyncGroqClient {
+  GROQ_CLIENT
+      .get_or_init(|| async {
+          let api_key = env::var("GROQ_API_KEY")
+              .expect("GROQ_API_KEY env variable not set");
+          AsyncGroqClient::new(api_key.to_string(), None).await
+      })
+      .await
+}
+```
+
+<Info>
+  The `OnceCell` pattern ensures the Groq client is only initialized once, even with concurrent requests.
+</Info>
+
+### Speech-to-Text Request
+
+The request is configured for optimal transcription:
+
+```rust src-tauri/src/audio.rs:54
+let request = SpeechToTextRequest::new(wav_data)
+    .temperature(0.7)           // Balance between creativity and accuracy
+    .language("en")             // English language
+    .model("whisper-large-v3"); // Latest Whisper model
+```
+
+**Parameters**:
+- **temperature**: `0.7` - Controls randomness (0.0 = deterministic, 1.0 = creative)
+- **language**: `"en"` - English language code
+- **model**: `"whisper-large-v3"` - Groq's Whisper Large V3 model
+
+### API Call and Error Handling
+
+```rust src-tauri/src/audio.rs:67
+let result = client.speech_to_text(request).await;
+
+match result {
+    Ok(response) => {
+        println!("Groq API Success. Transcription: {}", response.text);
+        Ok(response.text)
+    }
+    Err(e) => {
+        eprintln!("Groq API Error: {:?}", e);
+        Err(format!("Failed to get response from Groq: {}", e))
+    }
+}
+```
+
+## Custom Groq Module
+
+### Module Structure
+
+The `groq_rs` directory contains a custom Groq API client:
+
+```toml src-tauri/groq_rs/Cargo.toml
+[package]
+name = "groq_api_rust"
+version = "0.2.51"
+edition = "2021"
+
+[dependencies]
+hound = "3.5.1"
+log = "0.4.21"
+reqwest = { version = "0.12.5", features = ["blocking", "json", "multipart"] }
+serde = { version = "1.0.203", features = ["derive"] }
+serde_json = "1.0.117"
+thiserror = "1.0.61"
+```
+
+**Key Dependencies**:
+- **reqwest**: HTTP client for API calls with multipart support
+- **serde/serde_json**: JSON serialization/deserialization
+- **thiserror**: Error handling with custom error types
+- **hound**: Audio file processing
+
+### Usage in Main Crate
+
+```rust src-tauri/src/audio.rs:3
+use groq_api_rust::{
+  AsyncGroqClient, 
+  SpeechToTextRequest
+};
+```
+
+The module is linked as a path dependency:
+
+```toml src-tauri/Cargo.toml:29
+[dependencies]
+groq_api_rust = { path = "./groq_rs" }
+```
+
+## Dependencies
+
+### Main Crate Dependencies
+
+```toml src-tauri/Cargo.toml
+[dependencies]
+tauri = { version = "2.5.0", features = [] }
+tauri-plugin-log = "2.0.0-rc"
+hound = "3.5.1"              # WAV file I/O
+tokio = "1.45.1"             # Async runtime
+once_cell = "1.21.3"         # Lazy static initialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+log = "0.4"
+groq_api_rust = { path = "./groq_rs" }
+dotenv = "0.15.0"            # Environment variable loading
+```
+
+### Build Dependencies
+
+```toml
+[build-dependencies]
+tauri-build = { version = "2.2.0", features = [] }
+```
+
+## Environment Variables
+
+The backend requires the following environment variable:
+
+```bash .env
+GROQ_API_KEY=your_groq_api_key_here
+```
+
+<Warning>
+  Never commit the `.env` file to version control. Add it to `.gitignore`.
+</Warning>
+
+## Error Handling
+
+### Result Types
+
+All Tauri commands return `Result<T, String>` for consistent error handling:
+
+```rust
+pub async fn transcribe(audio: Vec<f32>) -> Result<String, String>
+pub fn process_audio(audio: Vec<f32>) -> Result<Vec<u8>, String>
+```
+
+### Error Conversion
+
+Errors are converted to strings using `.map_err()`:
+
+```rust
+let mut writer = hound::WavWriter::new(&mut buffer, spec)
+    .map_err(|e| e.to_string())?;
+```
+
+### Logging
+
+Different log levels for different scenarios:
+
+```rust
+println!("Processing audio...");              // Info logging
+println!("Audio processed, WAV size: {}");   // Success logging
+eprintln!("Groq API Error: {:?}", e);        // Error logging
+```
+
+## IPC Communication
+
+### Frontend → Backend
+
+The frontend invokes commands using Tauri's `invoke` API:
+
+```typescript
+import { invoke } from "@tauri-apps/api/core";
+
+const transcription = await invoke<string>("transcribe", {
+  audio: audioSamples,
+});
+```
+
+### Backend → Frontend
+
+The backend returns data via the `Result` type:
+
+```rust
+Ok(response.text)  // Success: returns String to frontend
+Err(error_message) // Error: returns error String to frontend
+```
+
+<Note>
+  Tauri automatically serializes/deserializes data between Rust and JavaScript using serde.
+</Note>
+
+## Async Runtime
+
+### Tokio Integration
+
+Tauri commands can be async and use Tokio for concurrency:
+
+```rust
+#[tauri::command]
+pub async fn transcribe(audio: Vec<f32>) -> Result<String, String> {
+    // Async operations
+    let client = get_client().await;
+    let result = client.speech_to_text(request).await;
+    // ...
+}
+```
+
+### OnceCell for Lazy Initialization
+
+```rust
+use tokio::sync::OnceCell;
+
+static GROQ_CLIENT: OnceCell<AsyncGroqClient> = OnceCell::const_new();
+```
+
+Benefits:
+- Thread-safe singleton
+- Lazy initialization (only when needed)
+- No runtime overhead after first initialization
+
+## Security
+
+### Content Security Policy
+
+Defined in `tauri.conf.json`:
+
+```json
+"security": {
+  "csp": "default-src 'self' blob: data: media:; script-src 'self' 'unsafe-eval';"
+}
+```
+
+### Command Validation
+
+Tauri validates command parameters at the type level:
+
+```rust
+pub async fn transcribe(audio: Vec<f32>) -> Result<String, String>
+```
+
+If the frontend sends invalid data, Tauri rejects it before the function is called.
+
+## Performance Optimizations
+
+<CardGroup cols={2}>
+  <Card title="In-Memory Processing" icon="memory">
+    WAV files are created in memory (Cursor) instead of disk for speed
+  </Card>
+  <Card title="Singleton Pattern" icon="layer-group">
+    Groq client initialized once and reused for all requests
+  </Card>
+  <Card title="Async Operations" icon="bolt">
+    Non-blocking async/await for API calls
+  </Card>
+  <Card title="Efficient Conversion" icon="gauge-high">
+    Direct float32 to int16 conversion without intermediate buffers
+  </Card>
+</CardGroup>
+
+## Build Configuration
+
+### Cargo Configuration
+
+```toml
+[lib]
+name = "app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+```
+
+- **staticlib**: For static linking
+- **cdylib**: For dynamic linking (Tauri)
+- **rlib**: For Rust library linking
+
+### Rust Version
+
+```toml
+rust-version = "1.77.2"
+```
+
+<Note>
+  Ensure your Rust toolchain is at least version 1.77.2 for compatibility.
+</Note>
+
+## Testing
+
+To test the audio pipeline manually:
+
+```rust
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_process_audio() {
+        let samples = vec![0.0, 0.1, -0.1, 0.5, -0.5];
+        let result = process_audio(samples);
+        assert!(result.is_ok());
+        let wav_data = result.unwrap();
+        assert!(wav_data.len() > 44); // WAV header is 44 bytes
+    }
+}
+```
+
+## Debugging
+
+### Enable Logging
+
+Logging is enabled in debug builds:
+
+```rust
+if cfg!(debug_assertions) {
+    app.handle().plugin(
+      tauri_plugin_log::Builder::default()
+        .level(log::LevelFilter::Info)
+        .build(),
+    )?;
+}
+```
+
+View logs:
+```bash
+cargo tauri dev
+```
+
+### Print Debugging
+
+Use `println!` and `eprintln!` for debugging:
+
+```rust
+println!("Audio processed, WAV size: {} bytes", wav_data.len());
+eprintln!("Groq API Error: {:?}", e);
+```
+
+<Info>
+  In production builds, consider replacing `println!` with proper logging using the `log` crate.
+</Info>

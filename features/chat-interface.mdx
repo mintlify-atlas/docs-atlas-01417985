@@ -1,0 +1,180 @@
+---
+title: Chat Interface
+description: Text-based conversation with Dashi's AI assistant
+icon: messages
+---
+
+Dashi's chat interface provides a familiar text-based way to interact with your AI assistant. Type messages, view conversation history, and receive intelligent responses in a clean, modern interface.
+
+## Activating Chat Mode
+
+Switch to chat mode using the keyboard shortcut:
+
+<Note>
+  **Keyboard Shortcut**: `Cmd+Opt+T` (macOS) or `Ctrl+Alt+T` (Windows/Linux)
+</Note>
+
+When you activate chat mode:
+- The interface expands to display the chat window (400px wide × 600px tall)
+- Dashi mascot moves to the top-left corner
+- The chat input field appears at the bottom
+- Previous conversation history is preserved
+
+## Chat Window Layout
+
+The chat interface consists of three main areas:
+
+### 1. Message Display Area
+
+The scrollable message area shows your conversation history:
+
+- **Height**: 420px with automatic scrolling for long conversations
+- **Background**: Semi-transparent dark background (opacity 0.3) with rounded corners
+- **Auto-scroll**: Automatically scrolls to show the latest message
+
+### 2. Chat Messages
+
+Messages are displayed with clear visual distinction:
+
+<CardGroup cols={2}>
+  <Card title="Your Messages" icon="user">
+    - **Position**: Right-aligned
+    - **Color**: Cyan background (`#8CEBE5`)
+    - **Text**: Black text for readability
+    - **Style**: Rounded corners (12px)
+  </Card>
+  <Card title="Dashi's Responses" icon="robot">
+    - **Position**: Left-aligned
+    - **Color**: Magenta background (`#D500D8`)
+    - **Text**: White text
+    - **Style**: Rounded corners (12px)
+  </Card>
+</CardGroup>
+
+### 3. Input Form
+
+The input area at the bottom includes:
+
+- **Text Input**: Flexible input field with placeholder "Type your message..."
+- **Send Button**: Cyan button (`#8CEBE5`) with bold black text
+- **Layout**: Horizontal flex layout with 10px gap between input and button
+
+## Typing Messages
+
+To send a message:
+
+1. **Click** the input field or **Tab** to focus
+2. **Type** your message
+3. **Press Enter** or **Click Send** to submit
+
+<Tip>
+  Press `Enter` to quickly send messages without clicking the Send button.
+</Tip>
+
+The input field automatically:
+- Clears after sending
+- Maintains focus for quick follow-up messages
+- Expands with flex layout as you type
+
+## Chat History Display
+
+Your conversation with Dashi is preserved in the chat history:
+
+- **Persistent**: Messages remain visible throughout your session
+- **Scrollable**: Long conversations can be scrolled through
+- **Message Bubbles**: Each message appears in its own rounded bubble
+- **Max Width**: Messages take up to 80% of the chat width for readability
+- **Word Wrap**: Long messages wrap naturally within their bubbles
+
+### Message Structure
+
+Each message includes:
+- Message text content
+- Visual styling based on sender (user or Dashi)
+- Proper spacing (10px margin between messages)
+- Alignment indicating the sender
+
+## Streaming Responses
+
+Dashi's responses appear in real-time:
+
+1. **Immediate Feedback**: An empty message bubble appears when Dashi starts responding
+2. **Live Updates**: Text streams in word-by-word as the AI generates it
+3. **Natural Flow**: Watch the response build naturally, like a real conversation
+4. **Complete Display**: The final message remains in chat history
+
+<Info>
+  Streaming responses create a more engaging, conversational experience by showing Dashi "thinking" and responding in real-time.
+</Info>
+
+## Voice Integration in Chat Mode
+
+Even in chat mode, you can still use voice input:
+
+<Note>
+  Press `Cmd+Opt+V` in chat mode to record a voice message. Your speech will be transcribed and added as a text message.
+</Note>
+
+When recording in chat mode:
+- **Visual Feedback**: The chat window border glows with gradient colors
+- **Pulsing Effect**: A subtle glow effect pulses during recording
+- **Gradient Border**: 3px gradient border (magenta to cyan) appears
+- **Inner Shadow**: Soft inner shadow enhances the recording effect
+
+This provides clear visual confirmation that voice recording is active while staying in chat mode.
+
+## Message Styling Details
+
+### User Messages
+```
+- Background: #8CEBE5 (cyan)
+- Text Color: #000 (black)
+- Alignment: Right
+- Padding: 8px horizontal, 12px vertical
+- Border Radius: 12px
+```
+
+### Dashi Messages
+```
+- Background: #D500D8 (magenta)
+- Text Color: #fff (white)
+- Alignment: Left
+- Padding: 8px horizontal, 12px vertical
+- Border Radius: 12px
+```
+
+## Switching Between Voice and Chat
+
+Seamlessly switch between interaction modes:
+
+<CardGroup cols={2}>
+  <Card title="To Voice Mode" icon="microphone">
+    Press `Cmd+Opt+V` to start voice recording (works even in chat mode)
+  </Card>
+  <Card title="To Chat Mode" icon="keyboard">
+    Press `Cmd+Opt+T` to open the full chat interface
+  </Card>
+</CardGroup>
+
+## Reset Interface
+
+Clear the current session and return to default:
+
+<Note>
+  Press `ESC` to reset the interface. This will close the chat window and return Dashi to its default state.
+</Note>
+
+**Note**: Resetting clears the current chat session. Your conversation history will be lost.
+
+## Responsive Design
+
+The chat interface adapts to your usage:
+
+- **Fixed Width**: 400px wide for optimal readability
+- **Fixed Height**: 600px tall with scrolling for long conversations
+- **Centered Position**: Positioned at `calc(50% - 200px)` from the left for visual balance
+- **Overlay Design**: Appears over the main interface with proper z-index layering
+
+<Tip>
+  The chat interface is designed for comfortable reading and typing, with balanced proportions that don't overwhelm your screen.
+</Tip>

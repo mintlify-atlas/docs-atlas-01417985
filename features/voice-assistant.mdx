@@ -1,0 +1,113 @@
+---
+title: Voice Assistant
+description: Real-time voice recording and transcription powered by Groq Whisper
+icon: microphone
+---
+
+Dashi's voice assistant enables hands-free interaction through real-time voice recording and AI-powered transcription. Simply press a keyboard shortcut to start recording, speak naturally, and receive intelligent AI responses.
+
+## Activating Voice Mode
+
+Use the keyboard shortcut to activate voice recording:
+
+<Note>
+  **Keyboard Shortcut**: `Cmd+Opt+V` (macOS) or `Ctrl+Alt+V` (Windows/Linux)
+</Note>
+
+- **Press and hold** the shortcut to start recording
+- **Release** the shortcut to stop recording and process your voice input
+- Recording begins immediately when you press the shortcut
+
+## Recording Process
+
+When you activate voice mode, Dashi provides visual feedback to confirm recording is active:
+
+### Visual Indicators
+
+1. **Dashi Animation**: The Dashi mascot moves to the left side of the screen and animates during recording
+2. **Music Notes**: Animated music note icons appear next to Dashi, pulsing in gradient colors (cyan `#8CEBE5` and magenta `#D500D8`)
+3. **Box Expansion**: The interface expands horizontally to accommodate the recording visualization
+4. **Smooth Transitions**: All animations use smooth easing for a polished experience
+
+<Info>
+  The animated visual feedback ensures you always know when Dashi is listening to your voice input.
+</Info>
+
+## Transcription with Groq Whisper
+
+When you release the keyboard shortcut, Dashi automatically processes your recording:
+
+1. **Audio Processing**: Your voice recording is converted to PCM format at 16kHz sample rate
+2. **Transcription**: The audio is sent to Groq's Whisper model for accurate speech-to-text conversion
+3. **Display**: Your transcribed message appears in the chat interface as a user message
+
+<Tip>
+  Speak clearly and naturally. Groq's Whisper model is optimized for conversational speech and handles various accents and speaking styles.
+</Tip>
+
+## Receiving AI Responses
+
+After transcription, Dashi generates an intelligent response:
+
+1. **Response Generation**: Your transcribed text is sent to the Letta AI agent
+2. **Streaming Display**: The AI response streams in real-time next to the Dashi mascot
+3. **Chat History**: Both your message and Dashi's response are added to the chat history
+4. **Visual Layout**: Dashi appears on the left with the response text flowing beside it
+
+### Response Styling
+
+AI responses appear in a clean, readable format:
+
+- **Color**: Cyan gradient (`#8CEBE5`) for AI text
+- **Dynamic Width**: The response container expands based on text length (up to 50% of screen width)
+- **No Background**: Text appears directly on the interface without a background box
+- **Real-time Streaming**: Watch the response appear word-by-word as it generates
+
+## Switching Between Modes
+
+Easily switch between voice and chat modes:
+
+<CardGroup cols={2}>
+  <Card title="Voice Mode" icon="microphone">
+    Press `Cmd+Opt+V` to activate voice recording
+  </Card>
+  <Card title="Chat Mode" icon="message">
+    Press `Cmd+Opt+T` to switch to text-based chat
+  </Card>
+</CardGroup>
+
+## Reset to Default
+
+Return to the default state at any time:
+
+<Note>
+  **Reset Shortcut**: Press `ESC` to reset Dashi to its default idle state
+</Note>
+
+Resetting clears:
+- Voice responses
+- Current mode (voice or chat)
+- Animation states
+- Generated responses
+
+## Microphone Permissions
+
+Dashi requires microphone access to record your voice:
+
+1. **First Use**: Your browser will prompt for microphone permission
+2. **Grant Access**: Click "Allow" to enable voice recording
+3. **Denied Access**: If denied, you'll see an error message. Enable it in your browser settings.
+
+<Tip>
+  If you encounter microphone issues, check your browser's site settings to ensure microphone access is enabled for Dashi.
+</Tip>
+
+## Technical Details
+
+For developers interested in the implementation:
+
+- **Audio Format**: WebM audio captured via MediaRecorder API
+- **Sample Rate**: 16kHz mono audio for optimal Whisper performance
+- **Processing**: PCM conversion happens in the browser before sending to backend
+- **Backend**: Tauri Rust backend handles the Groq API integration
+- **Streaming**: Responses use async generators for real-time display

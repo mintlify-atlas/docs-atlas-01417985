@@ -1,0 +1,194 @@
+---
+title: 'process_audio'
+description: 'Convert audio samples to WAV format'
+---
+
+## Overview
+
+The `process_audio` function converts floating-point audio samples into WAV file bytes. It creates a 16kHz mono WAV file with 16-bit integer samples, suitable for speech recognition and audio processing tasks.
+
+<Note>
+This function is primarily used internally by the `transcribe` command, but can be called independently if you need WAV file conversion.
+</Note>
+
+## Function Signature
+
+```rust
+#[tauri::command]
+pub fn process_audio(audio: Vec<f32>) -> Result<Vec<u8>, String>
+```
+
+**Source:** `src-tauri/src/audio.rs:21-43`
+
+## Parameters
+
+<ParamField path="audio" type="Vec<f32>" required>
+  Audio samples as a floating-point array. Each sample should be normalized between -1.0 and 1.0. The samples are converted to 16-bit integers during WAV encoding.
+</ParamField>
+
+## Returns
+
+<ResponseField name="Result" type="Result<Vec<u8>, String>">
+  Returns a Result containing either:
+  
+  <ResponseField name="Ok" type="Vec<u8>">
+    The complete WAV file as a byte array, including header and audio data
+  </ResponseField>
+  
+  <ResponseField name="Err" type="String">
+    An error message if WAV encoding fails
+  </ResponseField>
+</ResponseField>
+
+## WAV Specification
+
+The output WAV file uses these specifications:
+
+- **Channels:** `1` (mono)
+- **Sample Rate:** `16000` Hz (16kHz)
+- **Bits Per Sample:** `16` (16-bit)
+- **Sample Format:** `Int` (signed integer)
+
+These settings are optimized for speech recognition models like Whisper, which typically expect 16kHz mono audio.
+
+## Usage Example
+
+<CodeGroup>
+
+```typescript TypeScript
+import { invoke } from "@tauri-apps/api/core";
+
+// Get audio samples from Web Audio API
+const audioContext = new AudioContext({ sampleRate: 16000 });
+const arrayBuffer = await audioBlob.arrayBuffer();
+const audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+const pcmData = audioBuffer.getChannelData(0);
+const audioSamples = Array.from(pcmData);
+
+// Convert to WAV format
+try {
+  const wavBytes = await invoke<number[]>("process_audio", {
+    audio: audioSamples,
+  });
+  
+  // Create a Blob from the WAV bytes
+  const wavBlob = new Blob([new Uint8Array(wavBytes)], {
+    type: "audio/wav",
+  });
+  
+  // Use the WAV file (download, play, etc.)
+  const url = URL.createObjectURL(wavBlob);
+  console.log("WAV file created:", url);
+} catch (error) {
+  console.error("Failed to process audio:", error);
+}
+```
+
+```rust Rust Implementation
+#[tauri::command]
+pub fn process_audio(audio: Vec<f32>) -> Result<Vec<u8>, String> {
+    let spec = hound::WavSpec {
+        channels: 1,
+        sample_rate: 16000,
+        bits_per_sample: 16,
+        sample_format: SampleFormat::Int,
+    };
+
+    let mut buffer = Cursor::new(Vec::new());
+    {
+        let mut writer = hound::WavWriter::new(&mut buffer, spec)
+            .map_err(|e| e.to_string())?;
+
+        for &sample in &audio {
+            let sample_i16 = (sample * 32767.0) as i16;
+            writer.write_sample(sample_i16).map_err(|e| e.to_string())?;
+        }
+        writer.finalize().map_err(|e| e.to_string())?;
+    }
+
+    Ok(buffer.into_inner())
+}
+```
+
+</CodeGroup>
+
+## Audio Format Conversion
+
+The function performs these conversion steps:
+
+1. **Initialize WAV Writer:** Creates a `hound::WavWriter` with the specified WAV spec
+2. **Convert Samples:** Transforms each `f32` sample to `i16` by multiplying by 32767.0
+   - Input: `-1.0` to `1.0` (floating-point)
+   - Output: `-32768` to `32767` (16-bit integer)
+3. **Write to Buffer:** Writes all converted samples to an in-memory buffer
+4. **Finalize:** Completes the WAV file with proper header information
+5. **Return Bytes:** Returns the complete WAV file as a byte vector
+
+### Sample Conversion Formula
+
+```rust
+// Convert f32 sample to i16
+let sample_i16 = (sample * 32767.0) as i16;
+```
+
+This formula maps the normalized floating-point range to the 16-bit integer range used in WAV files.
+
+## Error Handling
+
+The function can return errors in these cases:
+
+1. **WAV Writer Creation Error:** If the WAV writer cannot be initialized
+2. **Sample Write Error:** If individual samples cannot be written
+3. **Finalization Error:** If the WAV file cannot be properly finalized
+
+All errors are converted to `String` using `.map_err(|e| e.to_string())`.
+
+### Example Error Handling
+
+```typescript
+try {
+  const wavBytes = await invoke<number[]>("process_audio", {
+    audio: audioSamples,
+  });
+  console.log(`WAV file created: ${wavBytes.length} bytes`);
+} catch (error) {
+  console.error("Audio processing failed:", error);
+  // Handle error (show user message, retry, etc.)
+}
+```
+
+## Usage in Transcribe Pipeline
+
+The `process_audio` function is called internally by the `transcribe` command:
+
+```rust
+// From transcribe command
+let wav_data = process_audio(audio)?;
+println!("Audio processed, WAV size: {} bytes", wav_data.len());
+```
+
+This converts the audio samples to WAV format before sending them to the Groq Whisper API.
+
+## Performance Considerations
+
+- **In-Memory Processing:** All audio processing happens in memory using `Cursor<Vec<u8>>`
+- **No File I/O:** No temporary files are created; the entire WAV is built in RAM
+- **Efficient Conversion:** Sample conversion is a simple multiplication and cast operation
+- **Single Pass:** Audio samples are processed in a single iteration
+
+For typical voice recordings (a few seconds to a few minutes), memory usage is minimal.
+
+## Related Commands
+
+- [transcribe](/api/transcribe) - Uses `process_audio` to convert audio before transcription
+
+## Dependencies
+
+This function uses the `hound` crate for WAV file encoding:
+
+```toml
+[dependencies]
+hound = "3.5"
+```
+
+The `hound` crate provides robust WAV file reading and writing capabilities with support for various sample formats and bit depths.

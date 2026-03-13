@@ -1,0 +1,287 @@
+---
+title: Desktop App
+description: Native desktop experience powered by Tauri and Next.js
+icon: window
+---
+
+Dashi is a native desktop application built with Tauri, combining the power of Rust for backend performance with Next.js for a beautiful, responsive frontend. Experience the best of web technologies with native desktop capabilities.
+
+## Native Desktop Performance
+
+Tauri provides true native desktop performance:
+
+- **Lightweight**: Small binary size compared to Electron
+- **Fast Startup**: Quick launch times with minimal overhead
+- **Low Memory**: Efficient memory usage through Rust backend
+- **Native APIs**: Direct access to system APIs via Tauri commands
+
+<Info>
+  Dashi uses Tauri v2.5.0, the latest generation of the Tauri framework, for optimal performance and security.
+</Info>
+
+## Cross-Platform Support
+
+Build and run Dashi on all major desktop platforms:
+
+<CardGroup cols={3}>
+  <Card title="macOS" icon="apple">
+    Native .app bundle with Apple Silicon support
+  </Card>
+  <Card title="Windows" icon="windows">
+    Native .exe installer with Windows integration
+  </Card>
+  <Card title="Linux" icon="linux">
+    AppImage, deb, and rpm packages available
+  </Card>
+</CardGroup>
+
+### Platform-Specific Features
+
+- **macOS**: Native menu bar, Touch Bar support, app notarization
+- **Windows**: System tray integration, Windows installer
+- **Linux**: Desktop file integration, system notifications
+
+<Note>
+  Keyboard shortcuts automatically adapt to your platform:
+  - macOS: `Cmd+Opt+V` and `Cmd+Opt+T`
+  - Windows/Linux: `Ctrl+Alt+V` and `Ctrl+Alt+T`
+</Note>
+
+## System Integration
+
+Dashi integrates seamlessly with your operating system:
+
+### Audio System Integration
+
+Native microphone access through the system audio APIs:
+
+- **Permission Handling**: Standard OS microphone permission dialogs
+- **Device Selection**: Uses the system's default audio input device
+- **Audio Processing**: Real-time audio capture at 16kHz sample rate
+- **Format Conversion**: Automatic conversion to PCM for transcription
+
+### Browser Engine Integration
+
+Tauri uses your system's native webview:
+
+- **macOS**: WKWebView (Safari engine)
+- **Windows**: WebView2 (Chromium-based)
+- **Linux**: WebKitGTK
+
+<Tip>
+  Using the system webview keeps Dashi lightweight—no bundled browser engine needed!
+</Tip>
+
+## Window Management
+
+The Dashi window is configured for optimal usability:
+
+### Default Window Settings
+
+```json
+{
+  "title": "dashi",
+  "width": 800,
+  "height": 600,
+  "resizable": true,
+  "fullscreen": false
+}
+```
+
+### Window Features
+
+- **Resizable**: Adjust window size to your preference
+- **Default Size**: 800×600px for comfortable viewing
+- **Title Bar**: Native window controls (minimize, maximize, close)
+- **Always Responsive**: UI adapts to window size changes
+
+<Info>
+  The interface dynamically adjusts based on window size, ensuring Dashi looks great at any dimension.
+</Info>
+
+## Animated UI Elements
+
+Dashi features smooth, performant animations powered by Framer Motion:
+
+### Animation Features
+
+<CardGroup cols={2}>
+  <Card title="Dashi Mascot" icon="face-smile">
+    Animated gradient SVG with smooth position transitions
+  </Card>
+  <Card title="Mode Transitions" icon="wand-magic-sparkles">
+    Smooth animations when switching between voice and chat modes
+  </Card>
+  <Card title="Music Notes" icon="music">
+    Pulsing animated notes during voice recording
+  </Card>
+  <Card title="Lottie Intro" icon="play">
+    Initial welcome animation using Lottie JSON
+  </Card>
+</CardGroup>
+
+### Performance Optimizations
+
+- **Hardware Acceleration**: GPU-accelerated animations via CSS transforms
+- **60 FPS Target**: Smooth 60 frames per second animation playback
+- **Optimized Re-renders**: React state management minimizes unnecessary updates
+- **Easing Functions**: Natural easing curves for polished motion
+
+## Background Architecture
+
+Dashi's architecture combines multiple technologies:
+
+### Frontend Stack
+
+- **Next.js 15.3.4**: React framework with App Router
+- **React 19**: Latest React for optimal performance
+- **Framer Motion 12**: Animation library for smooth transitions
+- **Lottie React**: JSON-based animation playback
+- **TailwindCSS 4**: Utility-first styling
+
+### Backend Stack
+
+- **Tauri 2.5.0**: Rust-based desktop framework
+- **Rust Backend**: Native performance for audio processing
+- **IPC Commands**: Type-safe communication between frontend and backend
+
+### Build Process
+
+```json
+{
+  "beforeDevCommand": "bun dev",
+  "beforeBuildCommand": "bun build",
+  "frontendDist": "../out",
+  "devUrl": "http://localhost:3000"
+}
+```
+
+<Note>
+  Dashi uses Bun for fast package management and build times.
+</Note>
+
+## Security Features
+
+Tauri provides built-in security through its architecture:
+
+### Content Security Policy (CSP)
+
+Dashi enforces a strict CSP:
+
+```
+default-src 'self' blob: data: media:; 
+script-src 'self' 'unsafe-eval';
+```
+
+This policy:
+- Restricts content sources to trusted origins
+- Allows blob: for audio recording
+- Permits data: URIs for embedded content
+- Enables media: for multimedia handling
+
+### IPC Security
+
+- **Command Whitelist**: Only exposed commands can be called from frontend
+- **Type Safety**: Rust types ensure valid data passing
+- **Isolated Context**: Frontend and backend run in separate processes
+
+<Tip>
+  Tauri's security model provides protection against common web vulnerabilities like XSS and code injection.
+</Tip>
+
+## Development Experience
+
+Dashi offers an excellent developer experience:
+
+### Hot Reload
+
+- **Frontend Changes**: Instant hot reload via Next.js dev server
+- **Backend Changes**: Automatic Rust recompilation
+- **Fast Iteration**: See changes in seconds, not minutes
+
+### Developer Tools
+
+- **React DevTools**: Full access to React debugging tools
+- **Console Access**: Standard browser console for frontend debugging
+- **Rust Logging**: Backend logging through Tauri's debug build
+
+### Build Commands
+
+```bash
+# Development mode with hot reload
+bun dev
+
+# Production build
+bun build
+
+# Package desktop app
+npm run tauri build
+```
+
+## Application Bundle
+
+When built, Dashi includes:
+
+### Bundle Contents
+
+- **Application Binary**: Native executable for your platform
+- **Frontend Assets**: Optimized Next.js static export
+- **App Icons**: Platform-specific icons (32×32, 128×128, etc.)
+- **Resources**: Bundled fonts, images, and configuration
+
+### Icon Formats
+
+```
+icons/
+  ├── 32x32.png          # Windows taskbar
+  ├── 128x128.png        # Linux desktop
+  ├── 128x128@2x.png     # macOS Retina
+  ├── icon.icns          # macOS app bundle
+  └── icon.ico           # Windows executable
+```
+
+<Info>
+  The build process automatically generates platform-specific installers and packages.
+</Info>
+
+## System Requirements
+
+Minimum requirements to run Dashi:
+
+### Operating System
+
+- **macOS**: 10.15 (Catalina) or later
+- **Windows**: Windows 10 or later
+- **Linux**: Modern distribution with GTK 3.24+
+
+### Hardware
+
+- **RAM**: 512 MB minimum, 2 GB recommended
+- **Storage**: 100 MB for application
+- **Microphone**: Required for voice features
+- **Internet**: Required for initial setup (Letta server and models)
+
+### Dependencies
+
+- **Letta Server**: Local Letta server running on port 8283
+- **Audio Drivers**: System audio input device
+- **WebView**: System webview (automatically available on most systems)
+
+<Tip>
+  On Windows, WebView2 is included with Windows 10/11. Older systems may need to install it separately.
+</Tip>
+
+## Future Desktop Features
+
+Potential future enhancements:
+
+- **System Tray**: Quick access from the system tray
+- **Global Shortcuts**: Activate Dashi from anywhere
+- **Multiple Windows**: Separate windows for different conversations
+- **Custom Themes**: Dark mode and custom color schemes
+- **Plugin System**: Extend Dashi with custom functionality
+- **Auto-Updates**: Seamless application updates
+
+<Note>
+  These features are under consideration. Check the GitHub repository for current development status.
+</Note>
