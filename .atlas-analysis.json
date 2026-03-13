@@ -1,0 +1,89 @@
+{
+  "projectType": "saas",
+  "projectName": "Dashi",
+  "projectDescription": "An AI-powered voice assistant desktop application with real-time transcription and conversational AI capabilities.",
+  "theme": "willow",
+  "primaryColor": "#7c7c7c",
+  "lightColor": "#070707",
+  "darkColor": "#c4c4c4",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "installation"]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/voice-assistant",
+              "features/chat-interface",
+              "features/ai-integration",
+              "features/desktop-app"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment-variables",
+              "configuration/letta-setup",
+              "configuration/groq-api"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/architecture",
+              "development/frontend",
+              "development/tauri-backend",
+              "development/building"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Tauri Commands",
+            "pages": [
+              "api/transcribe",
+              "api/process-audio"
+            ]
+          },
+          {
+            "group": "React Hooks",
+            "pages": [
+              "api/use-voice-recorder"
+            ]
+          },
+          {
+            "group": "Components",
+            "pages": [
+              "api/animated-vector-box"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Real-time voice transcription using Groq's Whisper API",
+    "AI-powered conversational responses via Letta agent",
+    "Native desktop application with Tauri",
+    "Animated UI with gradient vectors and smooth transitions",
+    "Dual interaction modes: voice commands and text chat",
+    "Keyboard shortcuts for quick activation"
+  ],
+  "publicApiSurface": [
+    "transcribe(audio: Vec<f32>) -> Result<String, String>",
+    "process_audio(audio: Vec<f32>) -> Result<Vec<u8>, String>",
+    "useVoiceRecorder() hook",
+    "generate_response(input: string) function",
+    "AnimatedVectorBox component",
+    "LettaClient integration",
+    "Groq API integration"
+  ]
+}
